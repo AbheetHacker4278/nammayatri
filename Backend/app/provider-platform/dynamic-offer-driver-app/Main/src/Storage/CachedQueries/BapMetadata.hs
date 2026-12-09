@@ -14,11 +14,14 @@
 module Storage.CachedQueries.BapMetadata where
 
 import Domain.Types.BapMetadata
+import Kernel.Beam.Functions (findAllWithKV)
 import Kernel.Prelude
 import qualified Kernel.Storage.Hedis as Hedis
 import qualified Kernel.Types.Beckn.Context as Context
 import Kernel.Types.Id
 import Kernel.Utils.Common
+import qualified Sequelize as Se
+import qualified Storage.Beam.BapMetadata as Beam
 import qualified Storage.Queries.BapMetadata as Queries
 
 type Domain = Text
@@ -36,6 +39,16 @@ findBySubscriberIdAndDomain :: (CacheFlow m r, EsqDBFlow m r, MonadFlow m) => Id
 findBySubscriberIdAndDomain subscriberId domain = do
   let domainText = show domain
   findBySubscriberIdAndDomain' subscriberId domainText
+
+findAllBySubscriberIdsAndDomain :: (EsqDBFlow m r, MonadFlow m, CacheFlow m r) => [Id BapMetadata] -> Context.Domain -> m [BapMetadata]
+findAllBySubscriberIdsAndDomain [] _ = pure []
+findAllBySubscriberIdsAndDomain subscriberIds domain =
+  findAllWithKV
+    [ Se.And
+        [ Se.Is Beam.id $ Se.In (getId <$> subscriberIds),
+          Se.Is Beam.domain $ Se.Eq (Just (show domain))
+        ]
+    ]
 
 findBySubscriberIdAndDomain' :: (CacheFlow m r, EsqDBFlow m r, MonadFlow m) => Id BapMetadata -> Domain -> m (Maybe BapMetadata)
 findBySubscriberIdAndDomain' subscriberId domain =
