@@ -164,3 +164,6 @@ ALTER TABLE atlas_app.pass ADD COLUMN day_count_recommendations integer[] ;
 ------- SQL updates -------
 
 ALTER TABLE atlas_app.pass ADD COLUMN pass_organization_id character varying(36) ;
+ALTER TABLE atlas_app.pass ADD COLUMN terms_url text ;
+ALTER TABLE atlas_app.pass ADD COLUMN tags text[] ;
+ALTER TABLE atlas_app.pass ADD COLUMN rules jsonb ;
