@@ -7,7 +7,6 @@ import qualified Data.Text
 import qualified Domain.Types.Person
 import Kernel.Beam.Functions
 import Kernel.External.Encryption
-import qualified Kernel.External.Encryption
 import Kernel.Prelude
 import Kernel.Types.Error
 import qualified Kernel.Types.Id
@@ -84,8 +83,8 @@ instance ToTType' Beam.Person Domain.Types.Person.Person where
   toTType' (Domain.Types.Person.Person {..}) = do
     Beam.PersonT
       { Beam.acceptedPolicies = acceptedPolicies,
-        Beam.alternateMobileNumberEncrypted = alternateMobileNumber <&> unEncrypted . Kernel.External.Encryption.encrypted,
-        Beam.alternateMobileNumberHash = alternateMobileNumber <&> Kernel.External.Encryption.hash,
+        Beam.alternateMobileNumberEncrypted = alternateMobileNumber <&> unEncrypted . encrypted,
+        Beam.alternateMobileNumberHash = alternateMobileNumber <&> hash,
         Beam.backendAppVersion = backendAppVersion,
         Beam.backendConfigVersion = fmap Kernel.Utils.Version.versionToText backendConfigVersion,
         Beam.clientBundleVersion = fmap Kernel.Utils.Version.versionToText clientBundleVersion,
@@ -121,8 +120,8 @@ instance ToTType' Beam.Person Domain.Types.Person.Person where
         Beam.merchantOperatingCityId = Just $ Kernel.Types.Id.getId merchantOperatingCityId,
         Beam.middleName = middleName,
         Beam.mobileCountryCode = mobileCountryCode,
-        Beam.mobileNumberEncrypted = mobileNumber <&> unEncrypted . Kernel.External.Encryption.encrypted,
-        Beam.mobileNumberHash = mobileNumber <&> Kernel.External.Encryption.hash,
+        Beam.mobileNumberEncrypted = mobileNumber <&> unEncrypted . encrypted,
+        Beam.mobileNumberHash = mobileNumber <&> hash,
         Beam.nyClubConsent = nyClubConsent,
         Beam.onboardedFromDashboard = onboardedFromDashboard,
         Beam.operatorBadgeToken = operatorBadgeToken,

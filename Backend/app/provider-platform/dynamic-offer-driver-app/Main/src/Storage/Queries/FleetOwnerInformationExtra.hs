@@ -14,8 +14,7 @@ import qualified Sequelize as Se
 import qualified Storage.Beam.FleetOwnerInformation as Beam
 import Storage.Queries.OrphanInstances.FleetOwnerInformation ()
 import Storage.Queries.OrphanInstances.Person ()
-import qualified Storage.Queries.Transformers.FleetOwnerInformation
-import Tools.Encryption (encryptWithDefault)
+import qualified Tools.Encryption as Encryption
 import qualified Tools.Error
 
 updateEnableCashRideForFleetOwners :: (EsqDBFlow m r, MonadFlow m, CacheFlow m r) => Maybe Bool -> [Id DP.Person] -> m ()
@@ -88,8 +87,8 @@ updateAadhaarImage aadhaarNumber aadhaarFrontImageId aadhaarBackImageId fleetOwn
   _now <- getCurrentTime
   updateOneWithKV
     [ Se.Set Beam.aadhaarNumber Nothing,
-      Se.Set Beam.aadhaarNumberEncrypted (Storage.Queries.Transformers.FleetOwnerInformation.mkFieldEncrypted aadhaarNumber),
-      Se.Set Beam.aadhaarNumberHash (Storage.Queries.Transformers.FleetOwnerInformation.mkFieldHash aadhaarNumber),
+      Se.Set Beam.aadhaarNumberEncrypted (Encryption.mkFieldEncrypted aadhaarNumber),
+      Se.Set Beam.aadhaarNumberHash (Encryption.mkFieldHash aadhaarNumber),
       Se.Set Beam.aadhaarFrontImageId aadhaarFrontImageId,
       Se.Set Beam.aadhaarBackImageId aadhaarBackImageId,
       Se.Set Beam.updatedAt _now
@@ -107,8 +106,8 @@ updateBusinessLicenseImageAndNumber businessLicenseImageId businessLicenseNumber
   updateOneWithKV
     [ Se.Set Beam.businessLicenseImageId businessLicenseImageId,
       Se.Set Beam.businessLicenseNumber Nothing,
-      Se.Set Beam.businessLicenseNumberEncrypted (Storage.Queries.Transformers.FleetOwnerInformation.mkFieldEncrypted businessLicenseNumber),
-      Se.Set Beam.businessLicenseNumberHash (Storage.Queries.Transformers.FleetOwnerInformation.mkFieldHash businessLicenseNumber),
+      Se.Set Beam.businessLicenseNumberEncrypted (Encryption.mkFieldEncrypted businessLicenseNumber),
+      Se.Set Beam.businessLicenseNumberHash (Encryption.mkFieldHash businessLicenseNumber),
       Se.Set Beam.updatedAt _now
     ]
     [Se.Is Beam.fleetOwnerPersonId $ Se.Eq (Kernel.Types.Id.getId fleetOwnerPersonId)]
@@ -123,8 +122,8 @@ updateFleetOwnerGstNumberAndEnabledStatus gstNumber enabled fleetOwnerPersonId =
   _now <- getCurrentTime
   updateOneWithKV
     [ Se.Set Beam.gstNumber Nothing,
-      Se.Set Beam.gstNumberEncrypted (Storage.Queries.Transformers.FleetOwnerInformation.mkFieldEncrypted gstNumber),
-      Se.Set Beam.gstNumberHash (Storage.Queries.Transformers.FleetOwnerInformation.mkFieldHash gstNumber),
+      Se.Set Beam.gstNumberEncrypted (Encryption.mkFieldEncrypted gstNumber),
+      Se.Set Beam.gstNumberHash (Encryption.mkFieldHash gstNumber),
       Se.Set Beam.enabled enabled,
       Se.Set Beam.updatedAt _now
     ]
@@ -140,8 +139,8 @@ updateGstImage gstNumber gstImageId fleetOwnerPersonId = do
   _now <- getCurrentTime
   updateOneWithKV
     [ Se.Set Beam.gstNumber Nothing,
-      Se.Set Beam.gstNumberEncrypted (Storage.Queries.Transformers.FleetOwnerInformation.mkFieldEncrypted gstNumber),
-      Se.Set Beam.gstNumberHash (Storage.Queries.Transformers.FleetOwnerInformation.mkFieldHash gstNumber),
+      Se.Set Beam.gstNumberEncrypted (Encryption.mkFieldEncrypted gstNumber),
+      Se.Set Beam.gstNumberHash (Encryption.mkFieldHash gstNumber),
       Se.Set Beam.gstImageId gstImageId,
       Se.Set Beam.updatedAt _now
     ]
@@ -170,8 +169,8 @@ updatePanImage panNumber panImageId fleetOwnerPersonId = do
   _now <- getCurrentTime
   updateOneWithKV
     [ Se.Set Beam.panNumber Nothing,
-      Se.Set Beam.panNumberEncrypted (Storage.Queries.Transformers.FleetOwnerInformation.mkFieldEncrypted panNumber),
-      Se.Set Beam.panNumberHash (Storage.Queries.Transformers.FleetOwnerInformation.mkFieldHash panNumber),
+      Se.Set Beam.panNumberEncrypted (Encryption.mkFieldEncrypted panNumber),
+      Se.Set Beam.panNumberHash (Encryption.mkFieldHash panNumber),
       Se.Set Beam.panImageId panImageId,
       Se.Set Beam.updatedAt _now
     ]
@@ -184,14 +183,14 @@ updateFleetOwnerInfo ::
 updateFleetOwnerInfo fleetOwnerInfo = do
   _now <- getCurrentTime
   updateOneWithKV
-    [ Se.Set Beam.stripeIdNumberEncrypted (Storage.Queries.Transformers.FleetOwnerInformation.mkFieldEncrypted fleetOwnerInfo.stripeIdNumber),
-      Se.Set Beam.stripeIdNumberHash (Storage.Queries.Transformers.FleetOwnerInformation.mkFieldHash fleetOwnerInfo.stripeIdNumber),
+    [ Se.Set Beam.stripeIdNumberEncrypted (Encryption.mkFieldEncrypted fleetOwnerInfo.stripeIdNumber),
+      Se.Set Beam.stripeIdNumberHash (Encryption.mkFieldHash fleetOwnerInfo.stripeIdNumber),
       Se.Set Beam.stripeAddress (fmap toJSON fleetOwnerInfo.stripeAddress),
       Se.Set Beam.fleetDob fleetOwnerInfo.fleetDob,
       Se.Set Beam.fleetName fleetOwnerInfo.fleetName,
       Se.Set Beam.fleetType fleetOwnerInfo.fleetType,
-      Se.Set Beam.businessLicenseNumberEncrypted (Storage.Queries.Transformers.FleetOwnerInformation.mkFieldEncrypted fleetOwnerInfo.businessLicenseNumber),
-      Se.Set Beam.businessLicenseNumberHash (Storage.Queries.Transformers.FleetOwnerInformation.mkFieldHash fleetOwnerInfo.businessLicenseNumber),
+      Se.Set Beam.businessLicenseNumberEncrypted (Encryption.mkFieldEncrypted fleetOwnerInfo.businessLicenseNumber),
+      Se.Set Beam.businessLicenseNumberHash (Encryption.mkFieldHash fleetOwnerInfo.businessLicenseNumber),
       Se.Set Beam.businessLicenseNumber Nothing,
       Se.Set Beam.vatNumber fleetOwnerInfo.vatNumber,
       Se.Set Beam.address fleetOwnerInfo.address,
@@ -206,10 +205,10 @@ updateByPrimaryKey ::
   Domain.Types.FleetOwnerInformation.FleetOwnerInformation ->
   m ()
 updateByPrimaryKey fleetOwnerInfo = do
-  gstNumber' <- encryptWithDefault fleetOwnerInfo.gstNumber fleetOwnerInfo.gstNumberDec
-  panNumber' <- encryptWithDefault fleetOwnerInfo.panNumber fleetOwnerInfo.panNumberDec
-  aadhaarNumber' <- encryptWithDefault fleetOwnerInfo.aadhaarNumber fleetOwnerInfo.aadhaarNumberDec
-  businessLicenseNumber' <- encryptWithDefault fleetOwnerInfo.businessLicenseNumber fleetOwnerInfo.businessLicenseNumberDec
+  gstNumber' <- Encryption.encryptWithDefault fleetOwnerInfo.gstNumber fleetOwnerInfo.gstNumberDec
+  panNumber' <- Encryption.encryptWithDefault fleetOwnerInfo.panNumber fleetOwnerInfo.panNumberDec
+  aadhaarNumber' <- Encryption.encryptWithDefault fleetOwnerInfo.aadhaarNumber fleetOwnerInfo.aadhaarNumberDec
+  businessLicenseNumber' <- Encryption.encryptWithDefault fleetOwnerInfo.businessLicenseNumber fleetOwnerInfo.businessLicenseNumberDec
   updateByPrimaryKey'
     fleetOwnerInfo{Domain.Types.FleetOwnerInformation.gstNumber = gstNumber',
                    Domain.Types.FleetOwnerInformation.panNumber = panNumber',
@@ -224,25 +223,25 @@ updateByPrimaryKey fleetOwnerInfo = do
       updateWithKV
         [ Se.Set Beam.aadhaarBackImageId aadhaarBackImageId,
           Se.Set Beam.aadhaarFrontImageId aadhaarFrontImageId,
-          Se.Set Beam.aadhaarNumberEncrypted (Storage.Queries.Transformers.FleetOwnerInformation.mkFieldEncrypted aadhaarNumber),
-          Se.Set Beam.aadhaarNumberHash (Storage.Queries.Transformers.FleetOwnerInformation.mkFieldHash aadhaarNumber),
+          Se.Set Beam.aadhaarNumberEncrypted (Encryption.mkFieldEncrypted aadhaarNumber),
+          Se.Set Beam.aadhaarNumberHash (Encryption.mkFieldHash aadhaarNumber),
           Se.Set Beam.aadhaarNumber Nothing,
           Se.Set Beam.blocked blocked,
           Se.Set Beam.businessLicenseImageId businessLicenseImageId,
-          Se.Set Beam.businessLicenseNumberEncrypted (Storage.Queries.Transformers.FleetOwnerInformation.mkFieldEncrypted businessLicenseNumber),
-          Se.Set Beam.businessLicenseNumberHash (Storage.Queries.Transformers.FleetOwnerInformation.mkFieldHash businessLicenseNumber),
+          Se.Set Beam.businessLicenseNumberEncrypted (Encryption.mkFieldEncrypted businessLicenseNumber),
+          Se.Set Beam.businessLicenseNumberHash (Encryption.mkFieldHash businessLicenseNumber),
           Se.Set Beam.businessLicenseNumber Nothing,
           Se.Set Beam.enabled enabled,
           Se.Set Beam.fleetType fleetType,
           Se.Set Beam.gstImageId gstImageId,
-          Se.Set Beam.gstNumberEncrypted (Storage.Queries.Transformers.FleetOwnerInformation.mkFieldEncrypted gstNumber),
-          Se.Set Beam.gstNumberHash (Storage.Queries.Transformers.FleetOwnerInformation.mkFieldHash gstNumber),
+          Se.Set Beam.gstNumberEncrypted (Encryption.mkFieldEncrypted gstNumber),
+          Se.Set Beam.gstNumberHash (Encryption.mkFieldHash gstNumber),
           Se.Set Beam.gstNumber Nothing,
           Se.Set Beam.vatNumber vatNumber,
           Se.Set Beam.merchantId (Kernel.Types.Id.getId merchantId),
           Se.Set Beam.panImageId panImageId,
-          Se.Set Beam.panNumberEncrypted (Storage.Queries.Transformers.FleetOwnerInformation.mkFieldEncrypted panNumber),
-          Se.Set Beam.panNumberHash (Storage.Queries.Transformers.FleetOwnerInformation.mkFieldHash panNumber),
+          Se.Set Beam.panNumberEncrypted (Encryption.mkFieldEncrypted panNumber),
+          Se.Set Beam.panNumberHash (Encryption.mkFieldHash panNumber),
           Se.Set Beam.panNumber Nothing,
           Se.Set Beam.tdsRate tdsRate,
           Se.Set Beam.referredByOperatorId referredByOperatorId,
@@ -444,8 +443,8 @@ updateBusinessLicenseNumberById ::
 updateBusinessLicenseNumberById businessLicenseNumber fleetOwnerPersonId = do
   _now <- getCurrentTime
   updateOneWithKV
-    [ Se.Set Beam.businessLicenseNumberEncrypted (Storage.Queries.Transformers.FleetOwnerInformation.mkFieldEncrypted businessLicenseNumber),
-      Se.Set Beam.businessLicenseNumberHash (Storage.Queries.Transformers.FleetOwnerInformation.mkFieldHash businessLicenseNumber),
+    [ Se.Set Beam.businessLicenseNumberEncrypted (Encryption.mkFieldEncrypted businessLicenseNumber),
+      Se.Set Beam.businessLicenseNumberHash (Encryption.mkFieldHash businessLicenseNumber),
       Se.Set Beam.businessLicenseNumber Nothing,
       Se.Set Beam.updatedAt _now
     ]
