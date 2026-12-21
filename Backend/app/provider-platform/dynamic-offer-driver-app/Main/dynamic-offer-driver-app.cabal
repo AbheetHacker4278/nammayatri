@@ -473,6 +473,7 @@ library
       Domain.Action.UI.OrgAdmin
       Domain.Action.UI.Payment
       Domain.Action.UI.PaymentCustomer
+      Domain.Action.UI.PaymentDispute
       Domain.Action.UI.Payout
       Domain.Action.UI.Penalty
       Domain.Action.UI.Performance
@@ -596,6 +597,7 @@ library
       Domain.Types.Lockable
       Domain.Types.OnCancel
       Domain.Types.OnUpdate
+      Domain.Types.PaymentDispute
       Domain.Types.Quote
       Domain.Types.RideRoute
       Domain.Types.TicketKapture
@@ -865,6 +867,7 @@ library
       SharedLogic.ParkingFeeExemption
       SharedLogic.PassengerLuggage
       SharedLogic.Payment
+      SharedLogic.PaymentDisputeVerification
       SharedLogic.Payout.Bulk.Claim
       SharedLogic.Payout.Bulk.Driver
       SharedLogic.Payout.Bulk.Eligibility
@@ -1469,6 +1472,7 @@ library
       API.Action.UI.OperationHub
       API.Action.UI.Operator
       API.Action.UI.PaymentCustomer
+      API.Action.UI.PaymentDispute
       API.Action.UI.PayoutDriverStatus
       API.Action.UI.Penalty
       API.Action.UI.Permit
@@ -1683,6 +1687,7 @@ library
       API.Types.UI.OnlineTime
       API.Types.UI.OperationHub
       API.Types.UI.PaymentCustomer
+      API.Types.UI.PaymentDispute
       API.Types.UI.Penalty
       API.Types.UI.PersonDefaultEmergencyContact
       API.Types.UI.PickupInstructions
@@ -2790,6 +2795,7 @@ test-suite driver-app-test
       MgMetricsTimeWindowTests
       NavigationRouteChecksTests
       NavigationTilesTests
+      PaymentDisputeTests
       RideEditChargeTests
       StopChangeTests
       UniqueFieldsTests
