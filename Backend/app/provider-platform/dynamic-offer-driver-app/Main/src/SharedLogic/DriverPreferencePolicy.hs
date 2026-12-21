@@ -158,7 +158,7 @@ enforcePreferenceLocks driver cityId update = do
     (True, _) -> pure True
     (_, Nothing) -> pure False
     (_, Just rule) -> case p of
-      ServiceTier -> breaksAutoAssignLock effectiveDriver served mbEffectiveVehicle rule
+      ServiceTier -> breaksTierLock effectiveDriver served mbEffectiveVehicle rule
       CashRide -> pure True -- main rejects any cash-ride write by a fleet driver, even a no-change resend
       _ -> do
         current <- currentValue effectiveDriver mbEffectiveInfo mbEffectiveVehicle p
@@ -195,7 +195,27 @@ enforcePreferenceLocks driver cityId update = do
       IntraCity -> pure $ ownValue . (.canSwitchToIntraCity) <$> mbInfo
       AreaPreference -> Just . AreaPref.isAreaPreferenceEnabled <$> Yudhishthira.filterExpiredTags (fromMaybe [] effectiveDriver.driverTag)
       _ -> pure Nothing
-    breaksAutoAssignLock (effectiveDriver :: Person) served (mbVehicle :: Maybe DV.Vehicle) (rule :: PreferenceRule) = do
+    breaksTierLock (effectiveDriver :: Person) served (mbVehicle :: Maybe DV.Vehicle) (rule :: PreferenceRule) = case rule.value of
+      Just value@ServedTiers {} ->
+        -- The vehicle has the locks applied: a lock application dropped leaves the driver's own tiers, and sets nothing here.
+        pure . breaksServedTiersLock mbVehicle $
+          servedTierSettings value [tier.serviceTierType | (tier, False) <- served] (maybe [] (ownValue . (.selectedServiceTiers)) mbVehicle)
+      _ -> breaksTaggedTiersLock effectiveDriver served mbVehicle rule
+    -- A tier the lock covers must come back as the locked view shows it (the app sends the screen back as shown, and the
+    -- wallet or a region may keep a tier from the lock); its auto-accept is the driver's own unless the lock auto-assigns it.
+    breaksServedTiersLock (mbVehicle :: Maybe DV.Vehicle) settings =
+      let shownOn tier = maybe False (\vehicle -> tier `elem` ownValue vehicle.selectedServiceTiers) mbVehicle
+          shownAutoAccept tier = maybe False (\vehicle -> tier `elem` fromMaybe [] (ownValue vehicle.selectedAutoAcceptTiers)) mbVehicle
+          breaks tierUpdate = case find ((== tierUpdate.tier) . (.tier)) settings of
+            Nothing -> False
+            Just setting ->
+              tierUpdate.isSelected /= shownOn tierUpdate.tier
+                || (setting.autoAssign && shownAutoAccept tierUpdate.tier && tierUpdate.autoAccept == Just False)
+                || (not (shownOn tierUpdate.tier) && tierUpdate.autoAccept == Just True)
+       in (update.tagName == Just "AutoAssign" && any (.autoAssign) settings)
+            || (update.rebuildsTiers && not (null settings))
+            || any breaks update.tierUpdates
+    breaksTaggedTiersLock (effectiveDriver :: Person) served (mbVehicle :: Maybe DV.Vehicle) (rule :: PreferenceRule) = do
       liveTags <- Yudhishthira.filterExpiredTags (fromMaybe [] effectiveDriver.driverTag)
       let protected =
             [ tier.serviceTierType
@@ -221,18 +241,23 @@ preferenceControls ::
   DriverPreferenceLocks ->
   [LYT.TagNameValueExpiry] ->
   [(DVST.VehicleServiceTier, Bool)] ->
+  [ServiceTierType] ->
   [PreferenceControl]
-preferenceControls fleetPolicy liveTags driverTiers =
+preferenceControls fleetPolicy liveTags driverTiers selectedTiers =
   [ PreferenceControl p (isJust lock) (p `elem` fleetPolicy.policy.hidden) (lock >>= (.value)) lockedTiers (lock >>= (.message)) (maybe False (.showToDriver) lock)
     | p <- [minBound .. maxBound],
       let lock = lockedRule fleetPolicy.policy p
+          servable = [tier.serviceTierType | (tier, False) <- driverTiers]
           lockedTiers =
-            [ tier.serviceTierType
-              | isJust lock,
-                (tier, isUsageRestricted) <- driverTiers,
-                not isUsageRestricted,
-                Yudhishthira.elemTagValue (LYT.TagName "AutoAssign") (show tier.serviceTierType) liveTags
-            ]
+            ( case lock >>= (.value) of
+                Just value@ServedTiers {} -> map (.tier) (servedTierSettings value servable selectedTiers)
+                _ ->
+                  [ tier
+                    | isJust lock,
+                      tier <- servable,
+                      Yudhishthira.elemTagValue (LYT.TagName "AutoAssign") (show tier) liveTags
+                  ]
+            )
               <$ guard (p == ServiceTier)
   ]
 
@@ -314,12 +339,17 @@ validatePreferencePolicy policy =
                isNothing rule.value,
                rule.preference /= CashRide
            ]
-        <> [ show rule.preference <> " takes " <> bool "a ToggleValue" "AutoAssignTiers" isServiceTier
+        <> [ show rule.preference <> " takes " <> bool "a ToggleValue" "AutoAssignTiers or ServedTiers" isServiceTier
              | rule <- new.rules,
                Just v <- [rule.value],
-               let isServiceTier = rule.preference == ServiceTier,
-               (v == AutoAssignTiers) /= isServiceTier
+               let isServiceTier = rule.preference == ServiceTier
+                   isTierValue = case v of
+                     ToggleValue _ -> False
+                     AutoAssignTiers -> True
+                     ServedTiers {} -> True,
+               isTierValue /= isServiceTier
            ]
+        <> concatMap servedTiersErrors new.rules
         <> [ "Rental, InterCity and IntraCity can't all be locked off: a driver needs a trip type"
              | all (\p -> any (\rule -> rule.preference == p && rule.mode == Locked && rule.value == Just (ToggleValue False)) new.rules) [Rental, InterCity, IntraCity]
            ]
@@ -328,6 +358,18 @@ validatePreferencePolicy policy =
                rule.showToDriver,
                maybe True T.null rule.message
            ]
+    servedTiersErrors rule = case rule.value of
+      Nothing -> []
+      Just (ToggleValue _) -> []
+      Just AutoAssignTiers -> []
+      Just ServedTiers {allOn, allAutoAssign, perTier} ->
+        -- Applied only while locked: nothing writes served tiers to a driver on join.
+        ["ServedTiers must be Locked" | rule.mode /= Locked]
+          <> ["ServedTiers sets no tier: give allOn or perTier" | isNothing allOn, null perTier]
+          <> ["ServedTiers can't turn every tier off: a driver needs a tier" | allOn == Just False, not (any (.isOn) perTier)]
+          <> ["ServedTiers: allAutoAssign needs allOn = true" | allAutoAssign, allOn /= Just True]
+          <> [show setting.tier <> " can't be auto-assigned while off" | setting <- perTier, setting.autoAssign, not setting.isOn]
+          <> ["Duplicate perTier entry for " <> show tier | let tiers = map (.tier) perTier, tier <- DL.nub (tiers DL.\\ DL.nub tiers)]
 
 -- | The policy a campaign's controls carry, with the rules only a campaign has.
 -- | The campaign's lock and its priority: an optional @priority@ next to the policy's rules, 100 when left out. Higher

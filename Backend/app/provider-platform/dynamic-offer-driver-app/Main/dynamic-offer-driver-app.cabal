@@ -2788,6 +2788,7 @@ test-suite driver-app-test
       NavigationRouteChecksTests
       NavigationTilesTests
       RideEditChargeTests
+      ServedTiersLockTests
       StopChangeTests
       UniqueFieldsTests
       WalletLedgerGroupingTests

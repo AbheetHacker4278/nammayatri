@@ -376,6 +376,7 @@ otpRideCreate driver otpCode booking clientId = do
   vehicle <- QVeh.findById driver.id >>= fromMaybeM (VehicleNotFound driver.id.getId)
   transporterConfig <- getOneConfig (TransporterConfigDimensions {merchantOperatingCityId = booking.merchantOperatingCityId.getId}) Nothing >>= fromMaybeM (TransporterConfigNotFound booking.merchantOperatingCityId.getId)
   vehicleServiceTierItem <- getBookingVehicleServiceTierItem booking.vehicleServiceTier
+  driverInfo <- QDI.findById (cast driver.id) >>= fromMaybeM DriverInfoNotFound
   -- Only a spot ride (an OTP quote derived by 'addSpotRidePolicies') gets the spot checks; a native
   -- OTP ride keeps the normal ones. The quote's fare policy cached at search carries isDerived; a
   -- missing cache entry is taken as a spot ride.
@@ -390,10 +391,9 @@ otpRideCreate driver otpCode booking clientId = do
     else do
       let isVehicleVariantNotAllowed = vehicle.variant `notElem` vehicleServiceTierItem.allowedVehicleVariant
       when isVehicleVariantNotAllowed $ throwError $ InvalidRequest "Wrong Vehicle Variant"
-      isVehicleServiceAllowed <- DPLocks.hasTierSelected vehicle booking.vehicleServiceTier
+      isVehicleServiceAllowed <- DPLocks.hasTierSelected (Just driver) (Just driverInfo) vehicle booking.vehicleServiceTier
       unless isVehicleServiceAllowed $ throwError $ InvalidRequest "Wrong Vehicle Service Tier"
   when (booking.status `elem` [DRB.COMPLETED, DRB.CANCELLED]) $ throwError (BookingInvalidStatus $ show booking.status)
-  driverInfo <- QDI.findById (cast driver.id) >>= fromMaybeM DriverInfoNotFound
   mFleetOwnerId <- QFDA.findByDriverId driver.id True
   mbFinanceFleetOwnerId <- QFDA.resolveFinanceFleetOwnerId driver.id ((.fleetOwnerId) <$> mFleetOwnerId)
   -- Postpaid-only dues gate: `subscribed` is never set for a prepaid driver, so applying it
