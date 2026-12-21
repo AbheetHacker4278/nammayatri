@@ -283,6 +283,9 @@ validateMilestoneCondition ::
   BeamFlow m r => DIJM.IncentiveJourneyMilestone -> m ()
 validateMilestoneCondition milestone = do
   validateArea milestone.areaType milestone.specialLocationIds
+  -- LTS credits online seconds per local hour and places them at the top of that hour.
+  unless (IJ.timeBoundsHourAligned milestone.timeBounds) $
+    throwError (InvalidRequest "Milestone timeBounds must start and end on an hour boundary (LTS online hours are per hour)")
   when (milestone.conditionType == DIJM.JSONLogic) $
     case Evaluation.evaluationLogic milestone.evaluation of
       Nothing ->
