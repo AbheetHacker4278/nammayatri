@@ -46,7 +46,6 @@ types:
   PurchasedPassSelectReq:
     - startDay: Maybe Day
     - profilePicture: Maybe Text
-    - derive: "'HideSecrets"
 
   # Pass catalog CRUD (dashboard-authored). Deliberately omits
   # purchaseEligibilityJsonLogic / redeemEligibilityJsonLogic: purchase rules now
@@ -82,7 +81,6 @@ types:
     timeOverlappingFrfsBookingsLimit: Maybe Int
     dynamicDayCount: Maybe Bool
     dayCountRecommendations: "Maybe [Int]"
-    derive: "'HideSecrets"
 
   # Partial patch — every field optional, absent means "leave as is".
   PassUpdateReq:
@@ -115,7 +113,6 @@ types:
     timeOverlappingFrfsBookingsLimit: Maybe Int
     dynamicDayCount: Maybe Bool
     dayCountRecommendations: "Maybe [Int]"
-    derive: "'HideSecrets"
 
   PassCatalogItem:
     id: Id Pass
@@ -179,7 +176,6 @@ types:
     maxPhotoChangeLimit: Maybe Int
     photoReUploadTimeLimit: Maybe Seconds
     enable: Maybe Bool
-    derive: "'HideSecrets"
 
   PassTypeUpdateReq:
     passCategoryId: Maybe (Id PassCategory)
@@ -192,7 +188,6 @@ types:
     maxPhotoChangeLimit: Maybe Int
     photoReUploadTimeLimit: Maybe Seconds
     enable: Maybe Bool
-    derive: "'HideSecrets"
 
   PassTypeCreateResp:
     passTypeId: Id PassType
@@ -209,14 +204,12 @@ types:
     description: Text
     order: Maybe Int
     enable: Maybe Bool
-    derive: "'HideSecrets"
 
   PassCategoryUpdateReq:
     name: Maybe Text
     description: Maybe Text
     order: Maybe Int
     enable: Maybe Bool
-    derive: "'HideSecrets"
 
   PassCategoryCreateResp:
     passCategoryId: Id PassCategory
@@ -239,12 +232,10 @@ types:
     operationId: Text
     delta: Int
     reason: Text
-    derive: "'HideSecrets"
 
   PurchasedPassPaymentTerminateReq:
     reason: Text
     refund: Maybe Bool
-    derive: "'HideSecrets"
 
   EntityChangeLogEntry:
     operationId: Text

@@ -138,11 +138,9 @@ types:
   FleetOwnerSendOtpRes:
     - fleetOwnerId: Id Person
     - name: Text
-    - derive: "'HideSecrets"
   FleetOwnerVerifyOtpReq:
     - fleetOwnerId: Id Person
     - otp: Text
-    - derive: "'HideSecrets"
   FleetMemberAssociationCreateReq:
     - fleetMemberId: Text
     - fleetOwnerId: Text
@@ -152,4 +150,3 @@ types:
     - parentGroupCode: Maybe Text
     - groupCode: Maybe Text
     - order: Maybe Int
-    - derive: "'HideSecrets"

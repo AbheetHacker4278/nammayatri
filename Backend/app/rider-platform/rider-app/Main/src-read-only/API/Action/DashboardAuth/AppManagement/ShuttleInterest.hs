@@ -17,7 +17,7 @@ import qualified "this" Domain.Types.Person
 import qualified "this" Domain.Types.ShuttleInterest
 import qualified "this" Domain.Types.ShuttleTrip
 import qualified Environment
-import EulerHS.Prelude
+import EulerHS.Prelude hiding (sortOn)
 import qualified Kernel.Prelude
 import qualified Kernel.Types.APISuccess
 import qualified Kernel.Types.Beckn.Context

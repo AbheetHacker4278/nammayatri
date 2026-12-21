@@ -27,6 +27,9 @@ module: DriverRegistration
 apiPrefix: driver
 helperApiPrefix: ""
 
+hideSecretsMapping:
+  - UploadDocumentReq: UploadDocumentTReq
+
 apis:
   - GET: # DocumentsListAPI
       endpoint: /{driverId}/documents/list
@@ -434,7 +437,6 @@ types:
     - expiresAt: UTCTime
   AddDriversReq:
     - file: FilePath
-    - derive: "'HideSecrets"
   ProcessedDriverInfo:
     - driverId: Id Driver
     - phoneNo: "!Text"
@@ -443,7 +445,6 @@ types:
     - unprocessedEntities: "[!Text]"
   AddVehiclesReq:
     - file: FilePath
-    - derive: "'HideSecrets"
   GetDocumentResponse:
     - imageBase64: "Maybe !Text"
     - status: Maybe VerificationStatus
@@ -455,8 +456,85 @@ types:
     enum: "ImageEntity,DocumentEntity"
     derive: "HttpInstance"
   DocumentType:
-    - enum: "DriverLicense,VehicleRegistrationCertificate,PanCard,VehiclePermitImage,VehiclePUCImage,VehicleInsuranceImage,VehicleFitnessCertificateImage,VehicleInspectionImage,DriverInspectionFormImage,TrainingFormImage,ProfilePhotoImage,VehicleNOC,Permissions,SubscriptionPlan,AadhaarCard,ProfileDetails,SocialSecurityNumber,GSTCertificate,BackgroundVerification,UploadProfileImage,BusinessLicense,VehicleFront,VehicleBack,VehicleRight,VehicleLeft,VehicleFrontInterior,VehicleBackInterior,Odometer,InspectionHub,DriverInspectionHub,KIWADriverCard,KIWATaxiPermit,KvKChamberOfCommerceRegistration,TAXDetails,BankingDetails,VehicleDetails,SchipolAirportAgreement,SchipolSmartcardProof,TXQualityMark,TaxiDriverPermit,TaxiTransportLicense,FinnishIDResidencePermit,BusinessRegistrationExtract,PersonalId,LDCCertificate,TDSCertificate,TANCertificate,UDYAMCertificate,LocalResidenceProof,PoliceVerificationCertificate,DrivingSchoolCertificate,BankAccount,PanAadhaarLink,VoterIdCard,OperatorPartnerCode,MedicalCertificate,Rating,BotApproval,NomineeDetails,DriverVehicleNOC,FleetRegistration,NationalID,WorkingHoursMeter,IndividualLegalEntityId,IndividualTAXDetails,IndividualCompanyDetails,LegalEntityLegalEntityId,LegalEntityTAXDetails,LegalEntityCompanyDetails,TermsAndConditions,LedgerAdjustmentProof,BusinessAgreement,RoadTax,SpeedLimiter,ChallanStatus,ApplicantAadhaar,DriverAadhaar"
-    - derive: "HttpInstance, 'HideSecrets"
+    - enum:
+        - DriverLicense
+        - VehicleRegistrationCertificate
+        - PanCard
+        - VehiclePermitImage
+        - VehiclePUCImage
+        - VehicleInsuranceImage
+        - VehicleFitnessCertificateImage
+        - VehicleInspectionImage
+        - DriverInspectionFormImage
+        - TrainingFormImage
+        - ProfilePhotoImage
+        - VehicleNOC
+        - Permissions
+        - SubscriptionPlan
+        - AadhaarCard
+        - ProfileDetails
+        - SocialSecurityNumber
+        - GSTCertificate
+        - BackgroundVerification
+        - UploadProfileImage
+        - BusinessLicense
+        - VehicleFront
+        - VehicleBack
+        - VehicleRight
+        - VehicleLeft
+        - VehicleFrontInterior
+        - VehicleBackInterior
+        - Odometer
+        - InspectionHub
+        - DriverInspectionHub
+        - KIWADriverCard
+        - KIWATaxiPermit
+        - KvKChamberOfCommerceRegistration
+        - TAXDetails
+        - BankingDetails
+        - VehicleDetails
+        - SchipolAirportAgreement
+        - SchipolSmartcardProof
+        - TXQualityMark
+        - TaxiDriverPermit
+        - TaxiTransportLicense
+        - FinnishIDResidencePermit
+        - BusinessRegistrationExtract
+        - PersonalId
+        - LDCCertificate
+        - TDSCertificate
+        - TANCertificate
+        - UDYAMCertificate
+        - LocalResidenceProof
+        - PoliceVerificationCertificate
+        - DrivingSchoolCertificate
+        - BankAccount
+        - PanAadhaarLink
+        - VoterIdCard
+        - OperatorPartnerCode
+        - MedicalCertificate
+        - Rating
+        - BotApproval
+        - NomineeDetails
+        - DriverVehicleNOC
+        - FleetRegistration
+        - NationalID
+        - WorkingHoursMeter
+        - IndividualLegalEntityId
+        - IndividualTAXDetails
+        - IndividualCompanyDetails
+        - LegalEntityLegalEntityId
+        - LegalEntityTAXDetails
+        - LegalEntityCompanyDetails
+        - TermsAndConditions
+        - LedgerAdjustmentProof
+        - BusinessAgreement
+        - RoadTax
+        - SpeedLimiter
+        - ChallanStatus
+        - ApplicantAadhaar
+        - DriverAadhaar
+    - derive: "HttpInstance"
   UploadDocumentReq:
     - imageBase64: Text
     - imageType: DocumentType
@@ -469,7 +547,6 @@ types:
   UploadDocumentResp:
     - recordType: NewType
     - imageId: Id Image
-    - derive: "'HideSecrets"
   RegisterDLReq:
     - driverLicenseNumber: Text
     - operatingCity: Text
@@ -479,7 +556,7 @@ types:
     - imageId2: Maybe (Id Image)
     - dateOfIssue: Maybe UTCTime
     - accessType: Maybe DashboardAccessType
-    - derive: "'HideSecrets"
+    - hideSecrets: [driverLicenseNumber]
   VerifyBankAccountReq:
     - bankAccountNo : Text
     - bankIfscCode : Text
@@ -497,7 +574,7 @@ types:
     consentTimestamp: UTCTime
     validationStatus: ValidationStatus
     transactionId: Text
-    derive: "'HideSecrets"
+    hideSecrets: [maskedAadhaarNumber, address]
   RegisterRCReq:
     - vehicleRegistrationCertNumber: Text
     - imageId: Id Image
@@ -514,7 +591,6 @@ types:
     - engineNumber: Maybe Text
     - chassisNumber: Maybe Text
     - previousRcNumber: Maybe Text
-    - derive: "'HideSecrets"
   RegisterPanReq:
     - panNumber: Text
     - imageId1: Id Image
@@ -527,15 +603,14 @@ types:
     - transactionId: Maybe Text
     - nameOnGovtDB: Maybe Text
     - docType: Maybe PanType
-    - derive: "'HideSecrets"
+    - hideSecrets: [panNumber]
   RegisterGstReq:
     - gstin: Text
     - imageId: Id Image
-    - derive: "'HideSecrets"
+    - hideSecrets: [gstin]
   RegisterUdyamReq:
     - uamNumber: Text
     - imageId1: Id Image
-    - derive: "'HideSecrets"
   VInsuranceRegisterReq:
     - documentImageId: Id Image
     - policyNumber: Text
@@ -545,25 +620,35 @@ types:
     - insuredName: Maybe Text
     - issueDate: Maybe UTCTime
     - limitsOfLiability: Maybe Text
-    - derive: "'HideSecrets"
+    - hideSecrets: [policyNumber]
   DocumentRegisterMetadata:
-    - enum: "DLData RegisterDLReq, RCData RegisterRCReq, AadhaarData AadhaarCardReq, PanData RegisterPanReq, GSTData RegisterGstReq, UDYAMData RegisterUdyamReq, CommonData CommonDocumentCreateReq, VehiclePermitData VPermitApproveDetails, VehiclePUCData VPUCApproveDetails, VehicleFitnessData FitnessApproveDetails, VehicleInsuranceData VInsuranceRegisterReq, VehicleNOCData NOCApproveDetails, GSTCertificateData GSTApproveDetails, BusinessLicenseData BusinessLicenseApproveDetails"
-    - derive: "'HideSecrets"
+    - enum:
+        - DLData: RegisterDLReq
+        - RCData: RegisterRCReq
+        - AadhaarData: AadhaarCardReq
+        - PanData: RegisterPanReq
+        - GSTData: RegisterGstReq
+        - UDYAMData: RegisterUdyamReq
+        - CommonData: CommonDocumentCreateReq
+        - VehiclePermitData: VPermitApproveDetails
+        - VehiclePUCData: VPUCApproveDetails
+        - VehicleFitnessData: FitnessApproveDetails
+        - VehicleInsuranceData: VInsuranceRegisterReq
+        - VehicleNOCData: NOCApproveDetails
+        - GSTCertificateData: GSTApproveDetails
+        - BusinessLicenseData: BusinessLicenseApproveDetails
   DocumentRegisterReq:
     - metadata: DocumentRegisterMetadata
-    - derive: "'HideSecrets"
   GenerateAadhaarOtpReq:
     - aadhaarNumber: Text
     - consent: Text
-    - derive: "'HideSecrets"
+    - hideSecrets: [aadhaarNumber]
   GenerateAadhaarOtpRes:
     - message: "!Text"
     - transactionId: "Maybe !Text"
-    - derive: "'HideSecrets"
   VerifyAadhaarOtpReq:
     - otp: Int
     - shareCode: Text
-    - derive: "'HideSecrets"
   VerifyAadhaarOtpRes:
     - message: "!Text"
     - code: "!Text"
@@ -572,7 +657,6 @@ types:
     - date_of_birth: "!Text"
     - share_code: "!Text"
     - image: "!Text"
-    - derive: "'HideSecrets"
   UnderReviewDriversListResponse:
     - drivers: [UnderReviewDriver]
     - summary: Summary
@@ -594,7 +678,6 @@ types:
     - documentInfo: Maybe DocumentInfo
   UpdateDocumentRequest:
     - enum: "Approve ApproveDetails, Reject RejectDetails"
-    - derive: "'HideSecrets"
   ImageDocumentsRejectDetails:
     - reason: Text
     - documentImageId: Id Image
@@ -602,6 +685,7 @@ types:
   SSNRejectDetails:
     - reason: Text
     - ssn: Text
+    - hideSecrets: [ssn]
   CommonDocumentRejectDetails:
     - reason: Text
     - documentId: Id CommonDriverOnboardingDocuments
@@ -646,7 +730,6 @@ types:
     - imageId: Maybe (Id Image)
     - registrationNo: Maybe Text
     - vehicleCategory: Maybe VehicleCategory
-    - derive: "'HideSecrets"
   CommonDocumentCreateRes:
     - result: "!Text"
     - documentId: Id CommonDriverOnboardingDocuments
@@ -654,7 +737,6 @@ types:
     - documentType: DocumentType
     - dueDate: Maybe UTCTime
     - intervals: "Maybe [Int]"
-    - derive: "'HideSecrets"
   FitnessApproveDetails:
     - applicationNumber: Text
     - categoryOfVehicle: Maybe Text
@@ -665,6 +747,7 @@ types:
     - nextInspectionDate: Maybe UTCTime
     - rcNumber: Text
     - receiptDate: Maybe UTCTime
+    - hideSecrets: [applicationNumber]
   VInsuranceApproveDetails:
     - documentImageId: Id Image
     - insuredName: Maybe Text
@@ -674,6 +757,7 @@ types:
     - policyNumber: Maybe Text
     - policyProvider: Maybe Text
     - rcNumber: Maybe Text
+    - hideSecrets: [policyNumber]
   VPermitApproveDetails:
     - documentImageId: Id Image
     - issueDate: Maybe UTCTime
@@ -683,12 +767,14 @@ types:
     - purposeOfJourney: Maybe Text
     - rcNumber: Text
     - regionCovered: Text
+    - hideSecrets: [permitNumber]
   VPUCApproveDetails:
     - documentImageId: Id Image
     - pucNumber: Text
     - pucExpiry: UTCTime
     - rcNumber: Text
     - testDate: Maybe UTCTime
+    - hideSecrets: [pucNumber]
   RCApproveDetails:
     - documentImageId: Id Image
     - vehicleVariant: Maybe VehicleVariant
@@ -709,21 +795,25 @@ types:
     - driverLicenseNumber: Maybe Text
     - driverDateOfBirth: Maybe UTCTime
     - dateOfExpiry: Maybe UTCTime
+    - hideSecrets: [driverLicenseNumber]
   PanApproveDetails:
     - documentImageId: Id Image
     - panNumber: Text
     - docType: Maybe PanType
     - driverDob: Maybe UTCTime
     - driverNameOnGovtDB: Maybe Text
+    - hideSecrets: [panNumber]
   NOCApproveDetails:
     - documentImageId: Id Image
     - nocNumber: Text
     - nocExpiry: UTCTime
     - rcNumber: Text
+    - hideSecrets: [nocNumber]
   BusinessLicenseApproveDetails:
     - documentImageId: Id Image
     - businessLicenseNumber: Text
     - licenseExpiry: UTCTime
+    - hideSecrets: [businessLicenseNumber]
   VerificationStatusListResponse:
     - verificationStatuses: [VerificationStatusItem]
   VerificationStatusItem:
@@ -741,6 +831,7 @@ types:
     - documentImageId: Id Image
     - tdsRate: Maybe Double            # Persisted on FleetOwnerInformation on approval
     - udyamNumber: Maybe Text
+    - hideSecrets: [udyamNumber]
   LDCApproveDetails:
     - documentImageId: Id Image
     - tdsRate: Maybe Double            # Persisted on FleetOwnerInformation on approval
@@ -755,6 +846,7 @@ types:
     - nameOnCard: Maybe Text
     - dateOfBirth: Maybe Text
     - address: Maybe Text
+    - hideSecrets: [aadhaarNumber, nameOnCard, dateOfBirth, address]
   PanType:
       enum: "INDIVIDUAL,BUSINESS"
   ServiceType:
@@ -765,15 +857,43 @@ types:
     - state: IndianState
     - proofDocumentType: AddressDocumentType
     - address: Text
+    - hideSecrets: [address]
   ApproveDetails:
-    - enum: "RC RCApproveDetails, DL DLApproveDetails, UploadProfile (Id Image), SSNApprove Text, ProfilePhoto (Id Image), VehiclePermit VPermitApproveDetails, VehiclePUC VPUCApproveDetails, VehicleInsurance VInsuranceApproveDetails, VehicleFitnessCertificate FitnessApproveDetails, VehicleInspectionForm VInspectionApproveDetails, Pan PanApproveDetails, NOC NOCApproveDetails, BusinessLicenseImg BusinessLicenseApproveDetails, CommonDocument CommonDocumentApproveDetails, Aadhaar AadhaarApproveDetails, VehicleFrontImg (Id Image), VehicleBackImg (Id Image), VehicleRightImg (Id Image), VehicleLeftImg (Id Image), VehicleFrontInteriorImg (Id Image), VehicleBackInteriorImg (Id Image), OdometerImg (Id Image), LocalResidenceProofApprove LocalResidenceProofApproveDetails, PoliceVerificationCertificateImg (Id Image), UDYAMApprove UDYAMApproveDetails, LDCApprove LDCApproveDetails, GSTApprove GSTApproveDetails, DriverVehicleNOCImg (Id Image), TANApprove TANApproveDetails, BusinessAgreementImg (Id Image)"
+    - enum:
+        - RC: RCApproveDetails
+        - DL: DLApproveDetails
+        - UploadProfile: (Id Image)
+        - SSNApprove: Text
+        - ProfilePhoto: (Id Image)
+        - VehiclePermit: VPermitApproveDetails
+        - VehiclePUC: VPUCApproveDetails
+        - VehicleInsurance: VInsuranceApproveDetails
+        - VehicleFitnessCertificate: FitnessApproveDetails
+        - VehicleInspectionForm: VInspectionApproveDetails
+        - Pan: PanApproveDetails
+        - NOC: NOCApproveDetails
+        - BusinessLicenseImg: BusinessLicenseApproveDetails
+        - CommonDocument: CommonDocumentApproveDetails
+        - Aadhaar: AadhaarApproveDetails
+        - VehicleFrontImg: (Id Image)
+        - VehicleBackImg: (Id Image)
+        - VehicleRightImg: (Id Image)
+        - VehicleLeftImg: (Id Image)
+        - VehicleFrontInteriorImg: (Id Image)
+        - VehicleBackInteriorImg: (Id Image)
+        - OdometerImg: (Id Image)
+        - LocalResidenceProofApprove: LocalResidenceProofApproveDetails
+        - PoliceVerificationCertificateImg: (Id Image)
+        - UDYAMApprove: UDYAMApproveDetails
+        - LDCApprove: LDCApproveDetails
+        - GSTApprove: GSTApproveDetails
+        - DriverVehicleNOCImg: (Id Image)
+        - TANApprove: TANApproveDetails
+        - BusinessAgreementImg: (Id Image)
   GSTApproveDetails:
     - fleetOwnerId: Id Person
     - documentImageId: Id Image
     - gstNumber: Text
-    - derive: "'HideSecrets"
+    - hideSecrets: [gstNumber]
 extraOperations:
   - EXTRA_API_TYPES_FILE
-
-
-

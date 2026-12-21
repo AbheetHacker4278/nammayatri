@@ -30,7 +30,10 @@ createMany = traverse_ create
 findAllByMerchantOpCityIdAndPermitType ::
   (EsqDBFlow m r, MonadFlow m, CacheFlow m r) =>
   Maybe Int ->
-  (Maybe Int -> (Kernel.Types.Id.Id Domain.Types.MerchantOperatingCity.MerchantOperatingCity -> (Kernel.Prelude.Maybe Domain.Types.DocumentVerificationConfig.DocumentPermitType -> m [Domain.Types.DocumentVerificationConfig.DocumentVerificationConfig])))
+  Maybe Int ->
+  Kernel.Types.Id.Id Domain.Types.MerchantOperatingCity.MerchantOperatingCity ->
+  Kernel.Prelude.Maybe Domain.Types.DocumentVerificationConfig.DocumentPermitType ->
+  m [Domain.Types.DocumentVerificationConfig.DocumentVerificationConfig]
 findAllByMerchantOpCityIdAndPermitType limit offset merchantOperatingCityId permitType = do
   findAllWithOptionsKV
     [ Se.And
@@ -45,7 +48,11 @@ findAllByMerchantOpCityIdAndPermitType limit offset merchantOperatingCityId perm
 findByPrimaryKey ::
   (EsqDBFlow m r, MonadFlow m, CacheFlow m r) =>
   Domain.Types.DocumentVerificationConfig.DocumentType ->
-  (Kernel.Types.Id.Id Domain.Types.MerchantOperatingCity.MerchantOperatingCity -> (Domain.Types.FleetOwnership.OnboardingType -> (Kernel.Prelude.Maybe Domain.Types.DocumentVerificationConfig.DocumentPermitType -> (Domain.Types.VehicleCategory.VehicleCategory -> m (Maybe Domain.Types.DocumentVerificationConfig.DocumentVerificationConfig)))))
+  Kernel.Types.Id.Id Domain.Types.MerchantOperatingCity.MerchantOperatingCity ->
+  Domain.Types.FleetOwnership.OnboardingType ->
+  Kernel.Prelude.Maybe Domain.Types.DocumentVerificationConfig.DocumentPermitType ->
+  Domain.Types.VehicleCategory.VehicleCategory ->
+  m (Maybe Domain.Types.DocumentVerificationConfig.DocumentVerificationConfig)
 findByPrimaryKey documentType merchantOperatingCityId onboardingType permitType vehicleCategory = do
   findOneWithKV
     [ Se.And

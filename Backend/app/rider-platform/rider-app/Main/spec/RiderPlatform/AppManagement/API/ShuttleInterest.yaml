@@ -341,13 +341,11 @@ types:
     personId: Id Person
     approve: Bool
     note: "Maybe !Text"
-    derive: "'HideSecrets"
 
   # Run GIMS on riders' stop requests before ops review them: the city is planned as if those requests were approved (a
   # trial plan, kept apart: the routes, the GTFS feed and the base are left as they are)
   ShuttleStopGimsCheckReq:
     personIds: "[Id Person]"
-    derive: "'HideSecrets"
 
   # A route the trial plan puts the rider on, and the stop they board or leave at
   ShuttleStopGimsRoute:
@@ -383,7 +381,6 @@ types:
   ShuttleCompanyStopModeReq:
     passOrganizationId: Id PassOrganization
     allowAnyLocation: Maybe Bool
-    derive: "'HideSecrets"
 
   # Manual mode: one date and session's routes typed in by ops instead of planned. Each route's stops in any order (they
   # are driven in time order), each with the mobile numbers of the riders it picks up (morning) or drops (evening), and
@@ -395,7 +392,6 @@ types:
     officeLat: Double
     officeLon: Double
     routes: "[ShuttleManualRoute]"
-    derive: "'HideSecrets"
 
   ShuttleManualRoute:
     routeCode: "!Text"
@@ -404,6 +400,7 @@ types:
     officeTime: "!Text" # HH:MM at the office: arrival (morning) or departure (evening)
     vehicle: ServiceTierType # the vehicle the run is made with (one the city's shuttles run with)
     stops: "[ShuttleManualStop]"
+    hideSecrets: [driverName, driverMobileNumber]
 
   ShuttleManualStop:
     name: "!Text"
@@ -415,6 +412,7 @@ types:
   ShuttleManualRider:
     name: "!Text"
     mobileNumber: "!Text" # a number with no rider app account gets one, under this name
+    hideSecrets: [mobileNumber]
 
   ShuttleManualRunsResp:
     trips: "[ShuttleManualTrip]"
@@ -439,7 +437,6 @@ types:
     reconsiders: "[Id Person]"
     preferences: "[ShuttlePreferenceEdit]"
     leaves: "[ShuttleLeave]"
-    derive: "'HideSecrets"
 
   ShuttleRouteAssignment:
     personId: Id Person
@@ -485,7 +482,6 @@ types:
     cancellations: "[ShuttleTripCancellation]"
     offDays: "[ShuttleOffDay]"
     notify: Bool
-    derive: "'HideSecrets"
 
   ShuttleTripReschedule:
     routeCode: Text
@@ -501,6 +497,7 @@ types:
     guestName: Maybe Text
     guestMobileNumber: Maybe Text
     stopCode: Text
+    hideSecrets: [guestMobileNumber]
 
   ShuttleTripCrew:
     routeCode: Text
@@ -510,6 +507,7 @@ types:
     driverMobileNumber: Text
     vehicleNo: Text
     reason: Text
+    hideSecrets: [driverName, driverMobileNumber]
 
   ShuttleTripCancellation:
     routeCode: Text

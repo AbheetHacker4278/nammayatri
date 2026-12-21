@@ -1,3 +1,4 @@
+{-# LANGUAGE RecordWildCards #-}
 {-# LANGUAGE StandaloneKindSignatures #-}
 {-# OPTIONS_GHC -Wno-unused-imports #-}
 
@@ -17,6 +18,7 @@ import qualified Kernel.Prelude
 import qualified Kernel.Types.APISuccess
 import qualified Kernel.Types.Beckn.Context
 import Kernel.Types.Common
+import Kernel.Types.HideSecrets
 import qualified Kernel.Types.HideSecrets
 import qualified Kernel.Types.Id
 import Kernel.Utils.TH
@@ -53,12 +55,17 @@ data FleetOwnerLoginReqV2 = FleetOwnerLoginReqV2 {mobileNumber :: Kernel.Prelude
   deriving stock (Generic)
   deriving anyclass (ToJSON, FromJSON, ToSchema)
 
+data FleetOwnerLoginReqV2T = FleetOwnerLoginReqV2T {mobileCountryCode :: Kernel.Prelude.Text, fleetType :: Kernel.Prelude.Maybe FleetType}
+  deriving stock (Generic)
+  deriving anyclass (ToJSON)
+
+instance Kernel.Types.HideSecrets.HideSecrets FleetOwnerLoginReqV2 where
+  type ReqWithoutSecrets FleetOwnerLoginReqV2 = FleetOwnerLoginReqV2T
+  hideSecrets (FleetOwnerLoginReqV2 {..}) = (FleetOwnerLoginReqV2T {fleetType = hideSecrets <$> fleetType, ..})
+
 newtype FleetOwnerLoginResV2 = FleetOwnerLoginResV2 {personId :: Kernel.Types.Id.Id Dashboard.Common.Person}
   deriving stock (Generic)
   deriving anyclass (ToJSON, FromJSON, ToSchema)
-
-instance Kernel.Types.HideSecrets.HideSecrets FleetOwnerLoginResV2 where
-  hideSecrets = Kernel.Prelude.identity
 
 data FleetOwnerRegisterReqV2 = FleetOwnerRegisterReqV2
   { firstName :: Kernel.Prelude.Text,
@@ -106,6 +113,14 @@ data FleetOwnerVerifyReqV2 = FleetOwnerVerifyReqV2 {mobileNumber :: Kernel.Prelu
   deriving stock (Generic)
   deriving anyclass (ToJSON, FromJSON, ToSchema)
 
+data FleetOwnerVerifyReqV2T = FleetOwnerVerifyReqV2T {mobileCountryCode :: Kernel.Prelude.Text, otp :: Kernel.Prelude.Maybe Kernel.Prelude.Text}
+  deriving stock (Generic)
+  deriving anyclass (ToJSON)
+
+instance Kernel.Types.HideSecrets.HideSecrets FleetOwnerVerifyReqV2 where
+  type ReqWithoutSecrets FleetOwnerVerifyReqV2 = FleetOwnerVerifyReqV2T
+  hideSecrets (FleetOwnerVerifyReqV2 {..}) = (FleetOwnerVerifyReqV2T {..})
+
 newtype FleetOwnerVerifyResV2 = FleetOwnerVerifyResV2 {authToken :: Kernel.Prelude.Text}
   deriving stock (Generic)
   deriving anyclass (ToJSON, FromJSON, ToSchema)
@@ -117,6 +132,9 @@ data FleetType
   | NORMAL_PRIVATE_VEHICLE_FLEET
   deriving stock (Eq, Show, Generic)
   deriving anyclass (ToJSON, FromJSON, ToSchema, Kernel.Prelude.ToParamSchema)
+
+instance Kernel.Types.HideSecrets.HideSecrets FleetType where
+  hideSecrets = Kernel.Prelude.identity
 
 type PostRegistrationV2LoginOtp = "v2" :> "login" :> "otp" :> ReqBody '[JSON] FleetOwnerLoginReqV2 :> Post '[JSON] Kernel.Types.APISuccess.APISuccess
 
