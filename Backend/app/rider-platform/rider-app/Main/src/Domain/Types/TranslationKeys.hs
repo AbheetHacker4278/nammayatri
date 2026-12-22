@@ -72,8 +72,46 @@ data RiderTranslationKey
     Offer_Title Text
   | Offer_Description Text
   | Offer_Tnc Text
-  | -- The title a fare line has on the rider's invoice
+  | -- The title a fare line has on the rider's invoice (Domain.Action.UI.Invoice.invoiceBreakupItems)
     FareBreakup_Title_RideEditCharge
+  | FareBreakup_Title_BaseFare
+  | FareBreakup_Title_CustomerSelectedFare
+  | FareBreakup_Title_DeadKilometerFare
+  | FareBreakup_Title_DistanceFare
+  | FareBreakup_Title_DriverSelectedFare
+  | FareBreakup_Title_ExtraTimeFare
+  | FareBreakup_Title_Gst
+  | FareBreakup_Title_FixedGovernmentFare
+  | FareBreakup_Title_NightShiftCharge
+  | FareBreakup_Title_RideDurationFare
+  | FareBreakup_Title_PlatformFee
+  | FareBreakup_Title_Cgst
+  | FareBreakup_Title_Sgst
+  | FareBreakup_Title_ServiceCharge
+  | FareBreakup_Title_TimeBasedFare
+  | FareBreakup_Title_DistanceBasedFare
+  | FareBreakup_Title_SeatCharge
+  | FareBreakup_Title_SharedRideDiscount
+  | FareBreakup_Title_ExtraDistanceFare
+  | FareBreakup_Title_WaitingCharge
+  | FareBreakup_Title_ParkingCharge
+  | FareBreakup_Title_TollCharge
+  | FareBreakup_Title_RideStopCharges
+  | FareBreakup_Title_PerStopCharges
+  | FareBreakup_Title_LuggageCharge
+  | FareBreakup_Title_DriverAllowance
+  | FareBreakup_Title_AirportConvenienceFee
+  | FareBreakup_Title_ReturnFee
+  | FareBreakup_Title_BoothCharge
+  | FareBreakup_Title_SchedulingCharge
+  | FareBreakup_Title_TollTax
+  | FareBreakup_Title_ParkingTax
+  | FareBreakup_Title_AirportParkingCharge
+  | FareBreakup_Title_AirportEntryFee
+  | FareBreakup_Title_AirportParkingChargeTax
+  | FareBreakup_Title_AirportEntryFeeTax
+  | FareBreakup_Title_PaymentCharge
+  | FareBreakup_Title_PaymentChargeTax
   | -- The error a rider sees when a stop can't be changed
     StopChange_Error_StopAlreadyReached
   | StopChange_Error_StopTooClose
@@ -106,6 +144,44 @@ instance IsTranslationKey RiderTranslationKey where
           Frfs_UpdatedField_BusNumber,
           Frfs_UpdatedField_Driver,
           FareBreakup_Title_RideEditCharge,
+          FareBreakup_Title_BaseFare,
+          FareBreakup_Title_CustomerSelectedFare,
+          FareBreakup_Title_DeadKilometerFare,
+          FareBreakup_Title_DistanceFare,
+          FareBreakup_Title_DriverSelectedFare,
+          FareBreakup_Title_ExtraTimeFare,
+          FareBreakup_Title_Gst,
+          FareBreakup_Title_FixedGovernmentFare,
+          FareBreakup_Title_NightShiftCharge,
+          FareBreakup_Title_RideDurationFare,
+          FareBreakup_Title_PlatformFee,
+          FareBreakup_Title_Cgst,
+          FareBreakup_Title_Sgst,
+          FareBreakup_Title_ServiceCharge,
+          FareBreakup_Title_TimeBasedFare,
+          FareBreakup_Title_DistanceBasedFare,
+          FareBreakup_Title_SeatCharge,
+          FareBreakup_Title_SharedRideDiscount,
+          FareBreakup_Title_ExtraDistanceFare,
+          FareBreakup_Title_WaitingCharge,
+          FareBreakup_Title_ParkingCharge,
+          FareBreakup_Title_TollCharge,
+          FareBreakup_Title_RideStopCharges,
+          FareBreakup_Title_PerStopCharges,
+          FareBreakup_Title_LuggageCharge,
+          FareBreakup_Title_DriverAllowance,
+          FareBreakup_Title_AirportConvenienceFee,
+          FareBreakup_Title_ReturnFee,
+          FareBreakup_Title_BoothCharge,
+          FareBreakup_Title_SchedulingCharge,
+          FareBreakup_Title_TollTax,
+          FareBreakup_Title_ParkingTax,
+          FareBreakup_Title_AirportParkingCharge,
+          FareBreakup_Title_AirportEntryFee,
+          FareBreakup_Title_AirportParkingChargeTax,
+          FareBreakup_Title_AirportEntryFeeTax,
+          FareBreakup_Title_PaymentCharge,
+          FareBreakup_Title_PaymentChargeTax,
           FareUpdate_Sentence_Increased,
           FareUpdate_Sentence_IncreasedDistanceLonger,
           FareUpdate_Sentence_IncreasedTimeLonger,
@@ -144,6 +220,44 @@ instance IsTranslationKey RiderTranslationKey where
     Frfs_UpdatedField_BusNumber -> Nothing
     Frfs_UpdatedField_Driver -> Nothing
     FareBreakup_Title_RideEditCharge -> Nothing
+    FareBreakup_Title_BaseFare -> Nothing
+    FareBreakup_Title_CustomerSelectedFare -> Nothing
+    FareBreakup_Title_DeadKilometerFare -> Nothing
+    FareBreakup_Title_DistanceFare -> Nothing
+    FareBreakup_Title_DriverSelectedFare -> Nothing
+    FareBreakup_Title_ExtraTimeFare -> Nothing
+    FareBreakup_Title_Gst -> Nothing
+    FareBreakup_Title_FixedGovernmentFare -> Nothing
+    FareBreakup_Title_NightShiftCharge -> Nothing
+    FareBreakup_Title_RideDurationFare -> Nothing
+    FareBreakup_Title_PlatformFee -> Nothing
+    FareBreakup_Title_Cgst -> Nothing
+    FareBreakup_Title_Sgst -> Nothing
+    FareBreakup_Title_ServiceCharge -> Nothing
+    FareBreakup_Title_TimeBasedFare -> Nothing
+    FareBreakup_Title_DistanceBasedFare -> Nothing
+    FareBreakup_Title_SeatCharge -> Nothing
+    FareBreakup_Title_SharedRideDiscount -> Nothing
+    FareBreakup_Title_ExtraDistanceFare -> Nothing
+    FareBreakup_Title_WaitingCharge -> Nothing
+    FareBreakup_Title_ParkingCharge -> Nothing
+    FareBreakup_Title_TollCharge -> Nothing
+    FareBreakup_Title_RideStopCharges -> Nothing
+    FareBreakup_Title_PerStopCharges -> Nothing
+    FareBreakup_Title_LuggageCharge -> Nothing
+    FareBreakup_Title_DriverAllowance -> Nothing
+    FareBreakup_Title_AirportConvenienceFee -> Nothing
+    FareBreakup_Title_ReturnFee -> Nothing
+    FareBreakup_Title_BoothCharge -> Nothing
+    FareBreakup_Title_SchedulingCharge -> Nothing
+    FareBreakup_Title_TollTax -> Nothing
+    FareBreakup_Title_ParkingTax -> Nothing
+    FareBreakup_Title_AirportParkingCharge -> Nothing
+    FareBreakup_Title_AirportEntryFee -> Nothing
+    FareBreakup_Title_AirportParkingChargeTax -> Nothing
+    FareBreakup_Title_AirportEntryFeeTax -> Nothing
+    FareBreakup_Title_PaymentCharge -> Nothing
+    FareBreakup_Title_PaymentChargeTax -> Nothing
     FareUpdate_Sentence_Increased -> Nothing
     FareUpdate_Sentence_IncreasedDistanceLonger -> Nothing
     FareUpdate_Sentence_IncreasedTimeLonger -> Nothing

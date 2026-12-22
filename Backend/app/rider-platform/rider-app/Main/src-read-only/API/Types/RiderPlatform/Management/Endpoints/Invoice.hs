@@ -9,6 +9,7 @@ import Data.OpenApi (ToSchema)
 import qualified Data.Singletons.TH
 import qualified Data.Text
 import qualified "beckn-spec" Domain.Types.Invoice
+import qualified Domain.Types.TranslationKey
 import EulerHS.Prelude hiding (id, state)
 import qualified Kernel.Prelude
 import Kernel.Types.Common
@@ -16,7 +17,7 @@ import qualified Kernel.Types.Common
 import qualified Lib.Finance.Domain.Types.Invoice
 import Servant
 
-data FareBreakup = FareBreakup {price :: Data.Text.Text, title :: Data.Text.Text}
+data FareBreakup = FareBreakup {price :: Data.Text.Text, title :: Domain.Types.TranslationKey.TranslatedText}
   deriving stock (Generic)
   deriving anyclass (ToJSON, FromJSON, ToSchema)
 
@@ -96,7 +97,7 @@ type GetInvoiceInvoice =
     :> MandatoryQueryParam
          "to"
          Kernel.Prelude.UTCTime
-    :> Get '[JSON] [InvoiceRes]
+    :> Get ('[JSON]) [InvoiceRes]
 
 type GetInvoiceFinanceList =
   "finance" :> "list" :> QueryParam "from" Kernel.Prelude.UTCTime :> QueryParam "invoiceId" Data.Text.Text
@@ -118,10 +119,10 @@ type GetInvoiceFinanceList =
          "to"
          Kernel.Prelude.UTCTime
     :> Get
-         '[JSON]
+         ('[JSON])
          FinanceInvoiceListRes
 
-type GetInvoiceFinancePdf = "finance" :> "pdf" :> MandatoryQueryParam "invoiceId" Data.Text.Text :> Get '[JSON] FinanceInvoicePdfRes
+type GetInvoiceFinancePdf = "finance" :> "pdf" :> MandatoryQueryParam "invoiceId" Data.Text.Text :> Get ('[JSON]) FinanceInvoicePdfRes
 
 data InvoiceUserActionType
   = GET_INVOICE_INVOICE
@@ -130,4 +131,4 @@ data InvoiceUserActionType
   deriving stock (Show, Read, Generic, Eq, Ord)
   deriving anyclass (ToJSON, FromJSON, ToSchema)
 
-$(Data.Singletons.TH.genSingletons [''InvoiceUserActionType])
+$(Data.Singletons.TH.genSingletons [(''InvoiceUserActionType)])

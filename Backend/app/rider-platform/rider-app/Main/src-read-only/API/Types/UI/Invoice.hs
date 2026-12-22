@@ -6,6 +6,7 @@ import qualified Data.Aeson
 import Data.OpenApi (ToSchema)
 import qualified Data.Text
 import qualified Domain.Types.Invoice
+import qualified Domain.Types.TranslationKey
 import EulerHS.Prelude hiding (id)
 import qualified Kernel.Prelude
 import qualified Kernel.Types.Common
@@ -13,7 +14,7 @@ import qualified Lib.Finance.Domain.Types.Invoice
 import Servant
 import Tools.Auth
 
-data FareBreakup = FareBreakup {price :: Data.Text.Text, title :: Data.Text.Text}
+data FareBreakup = FareBreakup {price :: Data.Text.Text, title :: Domain.Types.TranslationKey.TranslatedText}
   deriving stock (Generic)
   deriving anyclass (ToJSON, FromJSON, ToSchema)
 

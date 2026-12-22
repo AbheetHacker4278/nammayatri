@@ -19,19 +19,19 @@ types:
     date: UTCTime
     rideStartTime: UTCTime
     rideEndTime: UTCTime
-    totalAmount: Text
-    shortRideId: Text
-    driverName: Text
-    vehicleNumber: Text
-    source: Text
-    destination: Text
+    totalAmount: "!Text"
+    shortRideId: "!Text"
+    driverName: "!Text"
+    vehicleNumber: "!Text"
+    source: "!Text"
+    destination: "!Text"
     faresList: "[FareBreakup]"
     chargeableDistance: Maybe HighPrecMeters
     chargeableDistanceWithUnit: Maybe Distance
 
   FareBreakup:
-    title: Text
-    price: Text
+    title: TranslatedText
+    price: "!Text"
 
   # Rider-side (BAP) finance_invoice register; field names mirror the BPP
   # FinanceManagement InvoiceListItem so the dashboard can render both alike.
@@ -41,13 +41,13 @@ types:
     invoices: "[FinanceInvoiceListItem]"
 
   FinanceInvoiceListItem:
-    invoiceId: Text
-    invoiceNumber: Text
+    invoiceId: "!Text"
+    invoiceNumber: "!Text"
     invoiceType: InvoiceType
     invoiceDate: UTCTime
     invoiceStatus: InvoiceStatus
-    counterpartyType: Text
-    counterpartyId: Text
+    counterpartyType: "!Text"
+    counterpartyId: "!Text"
     taxableValue: Maybe HighPrecMoney
     gstRate: Maybe Double
     gstAmount: Maybe HighPrecMoney
@@ -55,28 +55,28 @@ types:
     sgstAmount: Maybe HighPrecMoney
     igstAmount: Maybe HighPrecMoney
     totalInvoiceValue: HighPrecMoney
-    irn: Maybe Text
-    qrCode: Maybe Text
-    rideId: Maybe Text
-    supplierName: Maybe Text
-    supplierAddress: Maybe Text
-    supplierGstin: Maybe Text
-    supplierTaxNo: Maybe Text
-    supplierId: Maybe Text
-    merchantGstin: Maybe Text
-    issuedToName: Maybe Text
-    issuedToAddress: Maybe Text
-    issuedByName: Maybe Text
-    issuedByAddress: Maybe Text
-    gstinOfParty: Maybe Text
-    sacCode: Maybe Text
-    paymentMethod: Maybe Text
+    irn: "Maybe !Text"
+    qrCode: "Maybe !Text"
+    rideId: "Maybe !Text"
+    supplierName: "Maybe !Text"
+    supplierAddress: "Maybe !Text"
+    supplierGstin: "Maybe !Text"
+    supplierTaxNo: "Maybe !Text"
+    supplierId: "Maybe !Text"
+    merchantGstin: "Maybe !Text"
+    issuedToName: "Maybe !Text"
+    issuedToAddress: "Maybe !Text"
+    issuedByName: "Maybe !Text"
+    issuedByAddress: "Maybe !Text"
+    gstinOfParty: "Maybe !Text"
+    sacCode: "Maybe !Text"
+    paymentMethod: "Maybe !Text"
     taxableValueOfServiceSupplied: Maybe HighPrecMoney
     lineItems: Value
     generatedAt: UTCTime
     taxRate: Maybe Double
-    issuedToTaxNo: Maybe Text
-    issuedByTaxNo: Maybe Text
+    issuedToTaxNo: "Maybe !Text"
+    issuedByTaxNo: "Maybe !Text"
     linkedInvoices: "[FinanceLinkedInvoices]"
 
   FinanceLinkedInvoices:
@@ -84,8 +84,8 @@ types:
     invoices: "[FinanceInvoiceListItem]"
 
   FinanceInvoicePdfRes:
-    pdfBase64: Text
-    invoiceNumber: Text
+    pdfBase64: "!Text"
+    invoiceNumber: "!Text"
 
 apis:
   # GET /invoice

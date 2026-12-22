@@ -16,22 +16,22 @@ types:
     date: UTCTime
     rideStartTime: UTCTime
     rideEndTime: UTCTime
-    totalAmount: Text
-    shortRideId: Text
-    driverName: Text
-    vehicleNumber: Text
-    source: Text
-    destination: Text
+    totalAmount: "!Text"
+    shortRideId: "!Text"
+    driverName: "!Text"
+    vehicleNumber: "!Text"
+    source: "!Text"
+    destination: "!Text"
     faresList: "[FareBreakup]"
     chargeableDistance: Maybe HighPrecMeters
     chargeableDistanceWithUnit: Maybe Distance
 
   FareBreakup:
-    title: Text
-    price: Text
+    title: TranslatedText
+    price: "!Text"
 
   FinanceInvoiceItem:
-    invoiceNumber: Text
+    invoiceNumber: "!Text"
     invoiceType: InvoiceType
     invoiceStatus: InvoiceStatus
     invoiceDate: UTCTime
@@ -39,13 +39,13 @@ types:
     subtotal: HighPrecMoney
     taxAmount: HighPrecMoney
     lineItems: Maybe Value
-    issuedToName: Maybe Text
-    issuedToAddress: Maybe Text
-    issuedByName: Maybe Text
-    issuedByAddress: Maybe Text
+    issuedToName: "Maybe !Text"
+    issuedToAddress: "Maybe !Text"
+    issuedByName: "Maybe !Text"
+    issuedByAddress: "Maybe !Text"
     taxRate: Maybe Double
-    issuedToTaxNo: Maybe Text
-    issuedByTaxNo: Maybe Text
+    issuedToTaxNo: "Maybe !Text"
+    issuedByTaxNo: "Maybe !Text"
     linkedInvoices: "[FinanceLinkedInvoices]"
   FinanceLinkedInvoices:
     invoiceType: InvoiceType
