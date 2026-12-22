@@ -559,6 +559,11 @@ validateDurationTariff spc = whenJust spc.durationTariff $ \tariff ->
 postUpsertTicketPlaceDashboardDetails :: (Id Merchant.Merchant, Id MOCity.MerchantOperatingCity) -> TicketPlaceDashboardDetails -> Maybe Text -> Maybe MO.RequestorRole -> Environment.Flow ()
 postUpsertTicketPlaceDashboardDetails (merchantId, merchantOpCityId) placeDetails requestorId requestorRole = do
   when (T.null placeDetails.name) $ throwError $ InvalidRequest "Ticket place name cannot be empty"
+  -- booking reads a missing capacity as unlimited, so a bay (a category with a vehicle type) must say 1, or 0 when out of use
+  forM_ placeDetails.serviceCategories $ \scDetails -> do
+    vehicleType <- maybe ((>>= (.vehicleType)) <$> QServiceCategory.findById scDetails.id) (pure . Just) scDetails.vehicleType
+    when (isJust vehicleType && scDetails.availableSeats `notElem` [Just 0, Just 1]) $
+      throwError $ InvalidRequest ("Bay " <> scDetails.name <> " holds one vehicle: availableSeats must be 1, or 0 when not in use")
 
   -- Check if the ticket place exists
   mbExistingPlace <- QTicketPlace.findById placeDetails.id

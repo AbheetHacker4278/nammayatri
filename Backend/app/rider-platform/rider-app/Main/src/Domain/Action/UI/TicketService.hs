@@ -673,12 +673,16 @@ resolveTimeWindow merchantOperatingCityId visitDate ticketService req now = do
   when (any (TWB.overlaps start end) (mapMaybe window plateBookings)) $
     throwError $ InvalidRequest "This vehicle already has a booking for the selected time"
 
-  -- anySlot: the first free bay by name with the same vehicle type and tariff under the same business hour; an extension keeps its bay
-  let candidates
-        | req.anySlot == Just True && isNothing extension =
-          sortOn (.name) [c | (h, c, p) <- vehicleTypes, h == req.businessHourId, p == peopleCategoryId, categoryVehicleType c == categoryVehicleType requestedCategory]
-        | otherwise = [requestedCategory]
-      hold = TWB.parkingHoldSeconds (riderConfig.parkingConfig >>= (.holdSeconds))
+  -- anySlot: the first open, free bay by name with the same vehicle type and tariff under the same business hour; an extension keeps its bay
+  ruleContext <- TicketRule.getCurrentContext 330 (Just visitDate) Nothing
+  let bayOpen c
+        | (TicketRule.processEntity ruleContext c).isClosed = pure False
+        | otherwise = not . maybe False (elem req.businessHourId . (.businessHours)) <$> QSO.findBySplDayAndEntityIdAndDate Domain.Types.SpecialOccasion.Closed c.id.getId (Just visitDate)
+  candidates <-
+    if req.anySlot == Just True && isNothing extension
+      then filterM bayOpen $ sortOn (.name) [c | (h, c, p) <- vehicleTypes, h == req.businessHourId, p == peopleCategoryId, categoryVehicleType c == categoryVehicleType requestedCategory]
+      else pure [requestedCategory]
+  let hold = TWB.parkingHoldSeconds (riderConfig.parkingConfig >>= (.holdSeconds))
   rows <- QTicketBookingService.findTimeWindowOverlapping ticketService.id start end
   bookedCategory <-
     TWB.firstWithRoom start end [(c, c.availableSeats, holdingWindows c.id hold now rows) | c <- candidates]
