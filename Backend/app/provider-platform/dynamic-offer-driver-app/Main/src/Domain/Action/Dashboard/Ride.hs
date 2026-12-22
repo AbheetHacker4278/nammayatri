@@ -597,7 +597,8 @@ getPickupEdits bookingId = do
 
 getDestinationEdits :: (CacheFlow m r, EsqDBFlow m r) => Id SRB.Booking -> Currency -> m [Common.DestinationEditInfo]
 getDestinationEdits bookingId currency = do
-  updateRequests <- runInReplica $ QBUR.findAllByBookingId Nothing Nothing bookingId
+  -- An AC upgrade request changes no location: it isn't an edit.
+  updateRequests <- filter ((/= Just DBUR.AC_UPGRADE) . (.changeType)) <$> runInReplica (QBUR.findAllByBookingId Nothing Nothing bookingId)
   forM updateRequests $ \updateRequest -> do
     previousDrop <- mkLocationFromLocationMapping updateRequest.id.getId 1
     newDrop <- mkLocationFromLocationMapping updateRequest.id.getId 2
@@ -1434,6 +1435,7 @@ buildFareBreakUp mbWaitingChargeInfo mbDiscount DFP.FareParameters {..} = do
       returnFeeChargeWithCurrency = flip PriceAPIEntity currency <$> returnFeeCharge,
       boothChargeWithCurrency = flip PriceAPIEntity currency <$> boothCharge,
       rideEditChargeWithCurrency = flip PriceAPIEntity currency <$> rideEditCharge,
+      acUpgradeChargeWithCurrency = flip PriceAPIEntity currency <$> acUpgradeCharge,
       cardChargeWithCurrency = flip PriceAPIEntity currency <$> (cardCharge >>= \card -> if isNothing card.onFare && isNothing card.fixed then Nothing else Just (fromMaybe 0 card.onFare + fromMaybe 0 card.fixed)),
       paymentProcessingFeeWithCurrency = flip PriceAPIEntity currency <$> paymentProcessingFee,
       paymentProcessingFeeTaxWithCurrency = flip PriceAPIEntity currency <$> paymentProcessingFeeTax,

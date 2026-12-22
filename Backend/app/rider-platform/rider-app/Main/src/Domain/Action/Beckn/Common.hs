@@ -217,6 +217,8 @@ data BookingDetails = BookingDetails
     isTierUpgrade :: Bool,
     assignedServiceTierName :: Maybe Text,
     betterDriverAbortRadiusMeters :: Maybe Meters,
+    -- | The fee the provider says this driver can turn the AC on for (AC_UPGRADE_DETAILS); Nothing when it can't.
+    offeredAcUpgradeCharge :: Maybe HighPrecMoney,
     -- | Driver's per-person Twilio call identity (DRIVER_CALL_IDENTITY tag); Nothing for older BPPs.
     driverCallIdentity :: Maybe Text
   }
@@ -413,6 +415,12 @@ buildRide req@ValidatedRideAssignedReq {..} mbMerchant now status = do
       allowedEditPickupLocationAttempts = Just $ maybe 0 (.numOfAllowedEditPickupLocationAttemptsThreshold) mbMerchant
       onlinePayment = SPayment.isOnlinePayment mbMerchant booking
   mfuPattern <- fromMaybeM (MerchantDoesNotExist ("BuildRide merchant:" <> booking.merchantId.getId)) (fmap DMerchant.mediaFileUrlPattern mbMerchant)
+  -- The rider sees the AC offer only where the city allows AC upgrades.
+  acUpgradeOffer <- case offeredAcUpgradeCharge of
+    Nothing -> pure Nothing
+    Just charge -> do
+      mbRiderConfig <- getConfig (RiderConfigDimensions {merchantOperatingCityId = booking.merchantOperatingCityId.getId}) Nothing
+      pure $ if (mbRiderConfig >>= (.enableAcUpgrade)) == Just True then Just charge else Nothing
   let fileUrl =
         ( mfuPattern
             & Text.replace "<DOMAIN>" "driver/photo"
@@ -504,6 +512,8 @@ buildRide req@ValidatedRideAssignedReq {..} mbMerchant now status = do
         sosId = Nothing,
         isTierUpgrade = Just isTierUpgrade,
         assignedServiceTierName = assignedServiceTierName,
+        acUpgradeOffer,
+        acUpgradeCharge = Nothing,
         rideTags = Nothing,
         -- Collect-payment snapshot: set only by RIDE_FARE_UPDATED during the ride.
         collectedFare = Nothing,

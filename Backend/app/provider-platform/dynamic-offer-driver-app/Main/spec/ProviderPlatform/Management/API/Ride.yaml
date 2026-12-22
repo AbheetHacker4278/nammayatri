@@ -830,6 +830,7 @@ types:
     - returnFeeChargeWithCurrency: Maybe PriceAPIEntity
     - boothChargeWithCurrency: Maybe PriceAPIEntity
     - rideEditChargeWithCurrency: Maybe PriceAPIEntity
+    - acUpgradeChargeWithCurrency: Maybe PriceAPIEntity
     - cardChargeWithCurrency: Maybe PriceAPIEntity
     - paymentProcessingFeeWithCurrency: Maybe PriceAPIEntity
     - paymentProcessingFeeTaxWithCurrency: Maybe PriceAPIEntity

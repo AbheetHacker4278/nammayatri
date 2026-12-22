@@ -189,6 +189,7 @@ createNudgeBookingAndRideInDB merchant driver vehicle merchantOpCityId driverLoc
             bufferedFare = Nothing,
             addOnCharges = Nothing,
             rideEditCharge = Nothing,
+            acUpgradeCharge = Nothing,
             rideTaxCgst = Nothing,
             rideTaxSgst = Nothing,
             rideTaxIgst = Nothing,

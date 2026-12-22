@@ -215,6 +215,9 @@ mkFareParamsBreakups isValueAddNP mkPrice mkBreakupItem fareParams = do
       rideEditChargeCaption = show Enums.RIDE_EDIT_CHARGE
       mbRideEditChargeItem = mkBreakupItem rideEditChargeCaption . mkPrice <$> fareParams.rideEditCharge
 
+      acUpgradeChargeCaption = show Enums.AC_UPGRADE_CHARGE
+      mbAcUpgradeChargeItem = mkBreakupItem acUpgradeChargeCaption . mkPrice <$> fareParams.acUpgradeCharge
+
       detailsBreakups = processFareParamsDetails fareParams.fareParametersDetails
       additionalChargesBreakup = map (\addCharges -> mkBreakupItem (show $ castAdditionalChargeCategoriesToEnum addCharges.chargeCategory) $ mkPrice addCharges.charge) fareParams.conditionalCharges
       gateFeeItemsBreakup =
@@ -251,6 +254,7 @@ mkFareParamsBreakups isValueAddNP mkPrice mkBreakupItem fareParams = do
       mbBoothChargeItem,
       mbSchedulingChargeItem,
       mbRideEditChargeItem,
+      mbAcUpgradeChargeItem,
       mbAirportEntryFeeItem
     ]
     <> detailsBreakups
@@ -412,6 +416,7 @@ fareSum fareParams conditionalChargeCategories =
         + fromMaybe 0.0 fareParams.boothCharge
         + fromMaybe 0.0 fareParams.schedulingCharge
         + fromMaybe 0.0 fareParams.rideEditCharge
+        + fromMaybe 0.0 fareParams.acUpgradeCharge
         + fromMaybe 0.0 (fareParams.cardCharge >>= (.onFare))
         + fromMaybe 0.0 (fareParams.cardCharge >>= (.fixed))
         + fromMaybe 0.0 fareParams.paymentProcessingFee
@@ -441,7 +446,8 @@ netRideFare fareParams total =
 
 customerCancellationFareBasis :: FareParameters -> HighPrecMoney -> HighPrecMoney
 customerCancellationFareBasis fareParams total =
-  max 0 (netRideFare fareParams total - fromMaybe 0.0 fareParams.customerCancellationDues)
+  -- The AC upgrade fee is for AC on the ride itself: a cancellation fee is never a share of it (and no ride tax, below).
+  max 0 (netRideFare fareParams total - fromMaybe 0.0 fareParams.customerCancellationDues - fromMaybe 0.0 fareParams.acUpgradeCharge)
 
 perRideKmFareParamsSum :: FareParameters -> HighPrecMoney
 perRideKmFareParamsSum fareParams = do
@@ -517,6 +523,8 @@ data CalculateFareParametersParams = CalculateFareParametersParams
     negotiatedFareDelta :: Maybe HighPrecMoney,
     -- | Charge for a rider's edit during the ride (no ride tax, commission or discount; otherwise the driver's ride earnings) -- see FareParameters.rideEditCharge.
     rideEditCharge :: Maybe HighPrecMoney,
+    -- | AC upgrade fee, passed through unchanged (no ride tax, commission or discount) -- see FareParameters.acUpgradeCharge.
+    acUpgradeCharge :: Maybe HighPrecMoney,
     shouldApplyBusinessDiscount :: Bool,
     shouldApplyPersonalDiscount :: Bool,
     merchantOperatingCityId :: Id DMOC.MerchantOperatingCity,
@@ -740,6 +748,7 @@ calculateFareParametersHandler transporterConfig params = do
             negotiatedFareDelta = params.negotiatedFareDelta,
             addOnCharges = params.addOnCharges,
             rideEditCharge = params.rideEditCharge,
+            acUpgradeCharge = params.acUpgradeCharge,
             -- Filled in by 'calculateFareParameters' once the full params exist.
             bufferedFare = Nothing,
             rideTaxCgst = Nothing,
@@ -1298,7 +1307,7 @@ applyRideTaxWith transporterConfig policyRideTaxConfig fareParams =
     taxRegime = fromMaybe Tax.GST transporterConfig.taxConfig.taxRegime
     (_, _, platformFee) = countFullFareOfParamsDetails fareParams.fareParametersDetails
     cardCharges = fromMaybe 0 (fareParams.cardCharge >>= (.onFare)) + fromMaybe 0 (fareParams.cardCharge >>= (.fixed))
-    -- No ride tax on the ride edit charge.
+    -- No ride tax on the ride edit charge, nor on the AC upgrade fee (already out of the cancellation basis).
     taxableRideFare = max 0 (customerCancellationFareBasis fareParams (fareSum fareParams Nothing) - platformFee - cardCharges - fromMaybe 0 fareParams.rideEditCharge)
     rideTax = Tax.taxOn taxRegime (rideTaxConfigWith transporterConfig policyRideTaxConfig) (Tax.Exclusive taxableRideFare)
 

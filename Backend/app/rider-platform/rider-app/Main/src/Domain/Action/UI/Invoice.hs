@@ -3,6 +3,7 @@ module Domain.Action.UI.Invoice
     getInvoiceList,
     govtChargesTitle,
     rideEditChargeTitle,
+    acUpgradeChargeTitle,
     taxBreakupItems,
   )
 where
@@ -56,6 +57,7 @@ getInvoice (mbPersonId, merchantId) from to = do
         Just ride -> do
           govtChargesLabel <- govtChargesTitle merchant booking
           rideEditChargeLabel <- rideEditChargeTitle mbLanguage booking
+          acUpgradeChargeLabel <- acUpgradeChargeTitle mbLanguage booking
           let breakupItems =
                 [ ("BASE_FARE", "Base Fare"),
                   ("CUSTOMER_SELECTED_FARE", "Customer Selected Fare"),
@@ -86,7 +88,8 @@ getInvoice (mbPersonId, merchantId) from to = do
                   ("RETURN_FEE", "Return Fee"),
                   ("BOOTH_CHARGE", "Booth Charge"),
                   ("SCHEDULING_CHARGE", "Scheduling Charge"),
-                  (show Enums.RIDE_EDIT_CHARGE, rideEditChargeLabel)
+                  (show Enums.RIDE_EDIT_CHARGE, rideEditChargeLabel),
+                  (show Enums.AC_UPGRADE_CHARGE, acUpgradeChargeLabel)
                 ]
                   <> taxBreakupItems govtChargesLabel
           mbInfoItems <- CHFBI.findFareBreakupItemsByEntityIdAndType booking.id.getId DFareBreakup.BOOKING booking.createdAt
@@ -227,4 +230,12 @@ rideEditChargeTitle :: Maybe Language -> CHB.Booking -> Flow Text
 rideEditChargeTitle mbLanguage booking =
   fromMaybe "Ride Edit Charge" <$> case booking.merchantOperatingCityId of
     Just cityId -> storedText <$> CQTranslations.findTextByKey cityId mbLanguage FareBreakup_Title_RideEditCharge
+    Nothing -> pure Nothing
+
+-- | Invoice title of the fee an AC upgrade adds to the fare, in the rider's language
+--   (English when the city has no row for it, or the booking carries no city).
+acUpgradeChargeTitle :: Maybe Language -> CHB.Booking -> Flow Text
+acUpgradeChargeTitle mbLanguage booking =
+  fromMaybe "AC Charge" <$> case booking.merchantOperatingCityId of
+    Just cityId -> storedText <$> CQTranslations.findTextByKey cityId mbLanguage FareBreakup_Title_AcUpgradeCharge
     Nothing -> pure Nothing

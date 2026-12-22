@@ -326,6 +326,7 @@ library
       Domain.Action.Rewards.LiveReward
       Domain.Action.UI.AadhaarVerification
       Domain.Action.UI.Aarokya
+      Domain.Action.UI.AcUpgrade
       Domain.Action.UI.AddBaggage
       Domain.Action.UI.AlertWebhook
       Domain.Action.UI.AppInstalls
@@ -589,6 +590,7 @@ library
       Lib.JourneyModule.State.Utils
       Lib.JourneyModule.Types
       Lib.JourneyModule.Utils
+      SharedLogic.AcUpgradeLock
       SharedLogic.AppAttestation
       SharedLogic.BehaviourManagement.CustomerCancellationRate
       SharedLogic.BetterRoutePoint
@@ -1120,6 +1122,7 @@ library
       API.Action.DashboardAuth.RideBooking.Registration
       API.Action.DashboardAuth.RideBooking.Search
       API.Action.DashboardAuth.RideBooking.Select
+      API.Action.UI.AcUpgrade
       API.Action.UI.AlertWebhook
       API.Action.UI.AssetManifest
       API.Action.UI.AssetReleaseInternal
@@ -1297,6 +1300,7 @@ library
       API.Types.RiderPlatform.Management.Sos
       API.Types.RiderPlatform.Management.SosMedia
       API.Types.RiderPlatform.Management.Translation
+      API.Types.UI.AcUpgrade
       API.Types.UI.AlertWebhook
       API.Types.UI.AssetManifest
       API.Types.UI.AssetReleaseInternal

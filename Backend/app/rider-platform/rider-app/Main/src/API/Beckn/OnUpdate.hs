@@ -72,6 +72,9 @@ onUpdate authResult reqV2 = withFlowHandlerBecknAPI authResult.subscriber.subscr
             DOnUpdate.OUValidatedEstimateRepetitionReq _ -> onUpdateProcessAction
             DOnUpdate.OUValidatedQuoteRepetitionReq _ -> onUpdateProcessAction
             DOnUpdate.OUValidatedDestinationReachedReq _ -> onUpdateProcessAction
+            -- Applied before the ack: the provider marks an accept done only once acked, so a failure here must reach it
+            -- for the driver to retry.
+            DOnUpdate.OUValidatedAcUpgradeUpdateReq _ -> onUpdateProcessAction
             DOnUpdate.OUValidatedReturnTripStartedReq _ -> onUpdateProcessAction
             _ -> fork "on update processing" $ onUpdateProcessAction
           fork "on update received pushing ondc logs" do
@@ -103,6 +106,7 @@ onUpdate authResult reqV2 = withFlowHandlerBecknAPI authResult.subscriber.subscr
               DOnUpdate.OUValidatedParcelImageFileUploadReq req -> return req.booking
               DOnUpdate.OUValidatedChangeServiceTierReq req -> return req.booking
               DOnUpdate.OUValidatedAddBaggageReq req -> return req.booking
+              DOnUpdate.OUValidatedAcUpgradeUpdateReq req -> return req.booking
               DOnUpdate.OUValidatedEditDestError _ -> throwError $ InternalError "Error request is not supported for network observability"
             void $ pushLogs "on_update" (toJSON reqV2) booking.merchantId.getId "MOBILITY"
   pure Ack
