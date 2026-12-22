@@ -13,6 +13,7 @@ module SharedLogic.FleetDriverSettings
     reconcileAutoAssignAfterMgSync,
     onCampaignMembershipCleared,
     getDriverFleetAutoAssignConfig,
+    autoAssignConfigInHours,
   )
 where
 
@@ -87,6 +88,19 @@ getDriverFleetAutoAssignConfig driverId merchantOpCityId = do
     MgCampaign.CampaignMember {snapshot} -> pure $ MgCampaign.mgAutoAssignConfigFromSnapshot snapshot
     MgCampaign.UseNoCampaign ->
       QFDA.findByDriverId driverId True >>= maybe (pure Nothing) (\assoc -> QFDA.getFleetAutoAssignConfig assoc.fleetOwnerId merchantOpCityId)
+
+-- | 'getDriverFleetAutoAssignConfig' for locking the driver's auto-accept switch, from a driver already read: a
+-- campaign's config holds only inside its auto-assign hours, as silent assign does.
+autoAssignConfigInHours ::
+  (MonadFlow m, BeamFlow m r, EsqDBFlow m r, CacheFlow m r, EsqDBReplicaFlow m r) =>
+  Id MerchantOperatingCity ->
+  Person ->
+  m (Maybe DFC.AutoAssignConfig)
+autoAssignConfigInHours merchantOpCityId driver =
+  MgCampaign.resolveMgPerkSourceForPerson merchantOpCityId (Just driver) >>= \case
+    mgSource@MgCampaign.CampaignMember {} -> pure (MgCampaign.mgAutoAssignConfig mgSource)
+    MgCampaign.UseNoCampaign ->
+      QFDA.findByDriverId driver.id True >>= maybe (pure Nothing) (\assoc -> QFDA.getFleetAutoAssignConfig assoc.fleetOwnerId merchantOpCityId)
 
 -- | Applies the driver's fleet settings to the driver and this vehicle, one after another on the same tags: auto-assign
 -- on the vehicle's auto-accept tiers when the fleet has it on by default (or 'forceAutoAssign', the fleet's per-driver

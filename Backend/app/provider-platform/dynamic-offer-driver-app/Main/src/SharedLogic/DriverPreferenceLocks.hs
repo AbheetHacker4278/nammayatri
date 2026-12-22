@@ -30,6 +30,7 @@ module SharedLogic.DriverPreferenceLocks
     autoAssignedTiers,
     tripTypesUnderLocks,
     driverLockers,
+    campaignOnlyLocks,
   )
 where
 
@@ -155,7 +156,9 @@ rowMap :: [DPL.DriverPreferenceLock] -> Map.Map (DPL.LockerType, Text) DPL.Drive
 rowMap rows = Map.fromList [((row.lockerType, row.lockerId), row) | row <- rows]
 
 campaignLockerIds :: CampaignLocks -> [Text]
-campaignLockerIds campaigns = map fst campaigns.openCampaigns <> map fst campaigns.nextOpenings
+campaignLockerIds campaigns =
+  map fst $
+    campaigns.openCampaigns <> campaigns.nextOpenings <> campaigns.autoAssignOpen <> campaigns.autoAssignNextOpenings
 
 activeFleetAssociation :: LockFlow m r => DP.Person -> Maybe DI.DriverInformation -> m (Maybe DFDA.FleetDriverAssociation)
 activeFleetAssociation driver mbDriverInfo
@@ -168,19 +171,30 @@ resolveLocks inputs =
   let campaigns = inputs.campaigns
       findLockRow lockerType lockerId = Map.lookup (lockerType, lockerId) inputs.rows
       fleetRow = inputs.association >>= \assoc -> findLockRow DPL.Fleet assoc.fleetOwnerId
-      openRows = mapMaybe (findLockRow DPL.Campaign . fst) campaigns.openCampaigns
-      closedRows = mapMaybe (findLockRow DPL.Campaign . fst) campaigns.nextOpenings
-      rows = maybeToList fleetRow <> openRows
-      locking found = [row.lockerId | row <- found, locksSomething row.policy]
-      changes =
-        [closesAt | (cjmId, closesAt) <- campaigns.openCampaigns, cjmId `elem` locking openRows]
-          <> [opensAt | (cjmId, opensAt) <- campaigns.nextOpenings, cjmId `elem` locking closedRows]
+      -- A campaign's AutoAssignTiers rule follows its auto-assign hours (as silent assign does), the rest its
+      -- preference hours; each part with when it next changes.
+      inHours autoAssignPart windows =
+        [ (row {DPL.policy = campaignPart autoAssignPart row.policy}, changesAt)
+          | (cjmId, changesAt) <- windows,
+            Just row <- [findLockRow DPL.Campaign cjmId]
+        ]
+      openRows = inHours False campaigns.openCampaigns <> inHours True campaigns.autoAssignOpen
+      closedRows = inHours False campaigns.nextOpenings <> inHours True campaigns.autoAssignNextOpenings
+      rows = maybeToList fleetRow <> map fst openRows
+      changes = [changesAt | (row, changesAt) <- openRows <> closedRows, locksSomething row.policy]
    in DriverPreferenceLocks
         { driverInfo = inputs.driverInfo,
           fleetAssociation = inputs.association,
           policy = mergeLocksByPriority (isJust inputs.association) rows,
           campaignLocked = [rule.preference | (DPL.Campaign, rule) <- winningRules rows],
           recheckAt = if null changes then Nothing else Just (minimum changes)
+        }
+  where
+    -- A campaign policy's AutoAssignTiers rule (True), or the rest of it (False).
+    campaignPart autoAssignPart policy =
+      PreferencePolicy
+        { hidden = if autoAssignPart then [] else policy.hidden,
+          rules = filter (\rule -> (rule.value == Just AutoAssignTiers) == autoAssignPart) policy.rules
         }
 
 locksSomething :: PreferencePolicy -> Bool
@@ -218,7 +232,10 @@ data CampaignLocks = CampaignLocks
   { -- | The campaigns whose lock window is open now, each with when it closes (UTC).
     openCampaigns :: [(Text, UTCTime)],
     -- | When each of the driver's other campaigns next opens its lock window (UTC), for those that will.
-    nextOpenings :: [(Text, UTCTime)]
+    nextOpenings :: [(Text, UTCTime)],
+    -- | The same two for the campaigns' auto-assign hours.
+    autoAssignOpen :: [(Text, UTCTime)],
+    autoAssignNextOpenings :: [(Text, UTCTime)]
   }
 
 resolveCampaignLocks ::
@@ -234,7 +251,7 @@ resolveCampaignLocks cityId mbTags
     pure (campaignLocksFrom clock campaigns)
 
 noCampaignLocks :: CampaignLocks
-noCampaignLocks = CampaignLocks {openCampaigns = [], nextOpenings = []}
+noCampaignLocks = CampaignLocks [] [] [] []
 
 -- | Now, in UTC and in the city's local time (campaign windows are local).
 data CityClock = CityClock {now :: UTCTime, localNow :: UTCTime}
@@ -250,30 +267,46 @@ cityClock cityId = do
 campaignLocksFrom :: CityClock -> [CampaignControls] -> CampaignLocks
 campaignLocksFrom CityClock {now, localNow} campaigns =
   CampaignLocks
-    { openCampaigns = [(campaign.cjmId, toUtc (snd (campaignWindow localNow campaign))) | campaign <- open],
-      nextOpenings = [(campaign.cjmId, toUtc opensAt) | campaign <- closed, Just opensAt <- [nextOpening campaign]]
+    { openCampaigns = openIn (.preferencePolicyEnableIn),
+      nextOpenings = nextIn (.preferencePolicyEnableIn),
+      autoAssignOpen = openIn (.autoAssignEnableIn),
+      autoAssignNextOpenings = nextIn (.autoAssignEnableIn)
     }
   where
-    isOpen campaign =
+    isOpen enableIn campaign =
       campaign.campaignStartDate <= localNow
-        && Mg.isControlFeatureActive campaign.preferencePolicyEnableIn localNow campaign.timeBounds
-    (open, closed) = DL.partition isOpen campaigns
-    nextOpening campaign
+        && Mg.isControlFeatureActive (enableIn campaign) localNow campaign.timeBounds
+    openIn enableIn =
+      [(campaign.cjmId, toUtc (snd (campaignWindow (enableIn campaign) localNow campaign))) | campaign <- campaigns, isOpen enableIn campaign]
+    nextIn enableIn =
+      [ (campaign.cjmId, toUtc opensAt)
+        | campaign <- campaigns,
+          not (isOpen enableIn campaign),
+          Just opensAt <- [nextOpening enableIn campaign]
+      ]
+    nextOpening enableIn campaign
       | campaign.campaignStartDate > localNow = Just campaign.campaignStartDate
-      | campaign.preferencePolicyEnableIn == Mg.TimeBound = campaign.timeBounds >>= Window.nextPeakStart localNow
+      | enableIn campaign == Mg.TimeBound = campaign.timeBounds >>= Window.nextPeakStart localNow
       | otherwise = Nothing
     toUtc = addUTCTime (diffUTCTime now localNow)
 
 -- | The peak a locking campaign is in. An all-day one gets the local day, so its locks are looked at again every
 -- midnight and end with the campaign.
-campaignWindow :: UTCTime -> CampaignControls -> (UTCTime, UTCTime)
-campaignWindow localNow campaign = (max start campaign.campaignStartDate, end)
+campaignWindow :: Mg.ControlFeatureEnableIn -> UTCTime -> CampaignControls -> (UTCTime, UTCTime)
+campaignWindow enableIn localNow campaign = (max start campaign.campaignStartDate, end)
   where
     today = utctDay localNow
     (start, end) = fromMaybe (UTCTime today 0, UTCTime (addDays 1 today) 0) $ do
-      guard (campaign.preferencePolicyEnableIn == Mg.TimeBound)
+      guard (enableIn == Mg.TimeBound)
       bounds <- campaign.timeBounds
       Window.currentPeak localNow bounds
+
+-- | The locks of a driver with no fleet, at this UTC and city-local time (pure; for tests).
+campaignOnlyLocks :: UTCTime -> UTCTime -> [CampaignControls] -> [DPL.DriverPreferenceLock] -> DriverPreferenceLocks
+campaignOnlyLocks now localNow controls rows =
+  resolveLocks LockInputs {driverInfo = Nothing, association = Nothing, campaigns, rows = rowMap rows}
+  where
+    campaigns = campaignLocksFrom CityClock {now, localNow} controls
 
 hasCampaignTag :: Maybe [LYT.TagNameValueExpiry] -> Bool
 hasCampaignTag = maybe False (any MgCampaign.isIjCampaignTag)
