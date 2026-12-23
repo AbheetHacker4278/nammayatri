@@ -1,0 +1,38 @@
+name: Promote to master
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Commit on main to release
+        required: true
+      branch:
+        description: Branch SCC watches
+        required: true
+        default: master
+
+permissions:
+  contents: write
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Move the branch to the commit
+        env:
+          COMMIT: ${{ inputs.commit }}
+          BRANCH: ${{ inputs.branch }}
+        run: |
+          set -euo pipefail
+          git rev-parse --verify "$COMMIT^{commit}" >/dev/null
+          # the commit has to be on main
+          git merge-base --is-ancestor "$COMMIT" origin/main || { echo "$COMMIT is not on main"; exit 1; }
+          if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null; then
+            git fetch origin "$BRANCH"
+            # never lose commits that only exist on the branch
+            git merge-base --is-ancestor "origin/$BRANCH" "$COMMIT" || {
+              echo "origin/$BRANCH has commits that $COMMIT does not contain; rebase them first"; exit 1; }
+          fi
+          git push origin "$COMMIT:refs/heads/$BRANCH"
