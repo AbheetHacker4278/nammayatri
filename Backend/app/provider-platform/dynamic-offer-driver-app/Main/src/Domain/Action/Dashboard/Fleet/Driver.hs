@@ -2647,7 +2647,7 @@ postDriverUpdateFleetOwnerInfo merchantShortId opCity driverId req = do
   mbFleetOwnerInfo <- B.runInReplica (FOI.findByPrimaryKey personId)
   whenJust mbFleetOwnerInfo $ \fleetOwnerInfo -> do
     reqStripeIdNumber <- forM req.stripeIdNumber encrypt
-    reqBusinessLicenseNumber <- forM req.businessLicenseNumber encrypt
+    reqBusinessLicenseNumber <- forM req.businessLicenseNumber encryptWithFallback
     let newFleetType = fromMaybe fleetOwnerInfo.fleetType (DRegV2.castFleetType <$> req.fleetType)
         updFleetOwnerInfo =
           fleetOwnerInfo
@@ -2848,10 +2848,10 @@ getFleetOrOperatorInfo person = do
                   ignoreDriverAreaAndDistancePreference = (.disableDriverAreaAndDistancePreference) <$> fleetConfig'.autoAssign,
                   fleetPoolingPriority = fleetConfig'.fleetPoolingPriority
                 }
-      gstNumber' <- decryptWithDefault gstNumber gstNumberDec
-      panNumber' <- decryptWithDefault panNumber panNumberDec
-      aadhaarNumber' <- decryptWithDefault aadhaarNumber aadhaarNumberDec
-      businessLicenseNumber' <- decryptWithDefault businessLicenseNumber businessLicenseNumberDec
+      gstNumber' <- mapM decryptWithFallback gstNumber
+      panNumber' <- mapM decryptWithFallback panNumber
+      aadhaarNumber' <- mapM decryptWithFallback aadhaarNumber
+      businessLicenseNumber' <- mapM decryptWithFallback businessLicenseNumber
       stripeIdNumber' <- forM stripeIdNumber decrypt
       let name = fleetOwner.firstName <> maybe "" (" " <>) fleetOwner.middleName <> maybe "" (" " <>) fleetOwner.lastName
       mobileNo' <- mapM decrypt fleetOwner.mobileNumber

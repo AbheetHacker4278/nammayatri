@@ -49,7 +49,7 @@ import qualified Domain.Types.TransporterConfig as DTC
 import Environment
 import EulerHS.Prelude hiding (id)
 import Kernel.Beam.Functions as B
-import Kernel.External.Encryption (decrypt, encrypt, getDbHash)
+import Kernel.External.Encryption (decrypt, getDbHash)
 import Kernel.Sms.Config
 import qualified Kernel.Tools.Metrics.CoreMetrics.Types as Fields
 import Kernel.Types.APISuccess
@@ -87,6 +87,7 @@ import qualified Storage.Queries.FleetOperatorAssociation as QFOA
 import qualified Storage.Queries.FleetOwnerInformation as QFOI
 import qualified Storage.Queries.Person as QP
 import qualified Storage.Queries.PersonExtra as QPExtra
+import qualified Tools.Encryption
 import Tools.Error
 import Tools.SMS as Sms hiding (Success)
 import Tools.Utils (emailBasedonEmailVerificationMandate)
@@ -217,7 +218,7 @@ fleetOwnerRegister merchantShortId opCity mbRequestorId req = do
     whenJust req.businessLicenseImage $ \businessLicenseImage -> do
       let req' = Image.ImageValidateRequest {imageType = DVC.BusinessLicense, image = businessLicenseImage, rcNumber = Nothing, validationStatus = Nothing, workflowTransactionId = Nothing, vehicleCategory = Nothing, sdkFailureReason = Nothing, fileExtension = Nothing}
       image <- Image.validateImage True Nothing Nothing (fleetOwnerId, person.merchantId, person.merchantOperatingCityId) req'
-      businessLicenseNumber <- forM req.businessLicenseNumber encrypt
+      businessLicenseNumber <- forM req.businessLicenseNumber Tools.Encryption.encryptWithFallback
       SGuard.withOnboardingAction transporterConfig SGuard.None SGuard.Add (SGuard.TargetFleetOwner fleetOwnerId) $
         QFOI.updateBusinessLicenseImageAndNumber (Just image.imageId.getId) businessLicenseNumber fleetOwnerId
   enabled <-
@@ -401,20 +402,16 @@ createFleetOwnerInfo personId merchantId enabled merchantOperatingCityId mbTdsRa
             blocked = False,
             verified = False,
             gstNumber = Nothing,
-            gstNumberDec = Nothing,
             vatNumber = Nothing,
             gstImageId = Nothing,
             businessLicenseImageId = Nothing,
             businessLicenseNumber = Nothing,
-            businessLicenseNumberDec = Nothing,
             referredByOperatorId = Nothing,
             aadhaarBackImageId = Nothing,
             aadhaarFrontImageId = Nothing,
             aadhaarNumber = Nothing,
-            aadhaarNumberDec = Nothing,
             panImageId = Nothing,
             panNumber = Nothing,
-            panNumberDec = Nothing,
             tdsRate = mbTdsRate,
             stripeIdNumber = Nothing,
             autoPayStatus = Nothing,
@@ -545,7 +542,7 @@ updateFleetOwnerInfo fleetOwnerInfo Common.FleetOwnerRegisterReqV2 {..} = do
             FOI.addressState = addressState <|> fleetOwnerInfo.addressState,
             FOI.addressDocumentType = (AddrCast.castFromCommon <$> addressDocumentType) <|> fleetOwnerInfo.addressDocumentType
           }
-  void $ QFOI.updateByPrimaryKey updFleetOwnerInfo -- this update will backfill encrypted docs numbers
+  void $ QFOI.updateFleetOwnerOnboarding updFleetOwnerInfo -- this update will backfill encrypted docs numbers
   -- Keep person.role in sync with fleet_type so role-based config lookups don't drift.
   when (newFleetType /= fleetOwnerInfo.fleetType) $
     QP.updatePersonRole fleetOwnerInfo.fleetOwnerPersonId (castFleetTypeToRole newFleetType)
@@ -617,6 +614,7 @@ postRegistrationV2RegisterBankAccountLink _merchantShortId _opCity mbFleetOwnerI
         | otherwise = do
           fleetOwnerInfo <- runInReplica (QFOI.findByPrimaryKey person.id) >>= fromMaybeM (InvalidRequest "Fleet owner information does not exist")
           stripeAddress <- fleetOwnerInfo.stripeAddress & fromMaybeM (InvalidRequest "Stripe address is required for opening a bank account")
+          businessRegistrationNumber <- mapM Tools.Encryption.encryptedHashedValueFromFallback fleetOwnerInfo.businessLicenseNumber
           pure
             SPBA.PersonStripeInfo
               { personDob = fleetOwnerInfo.fleetDob,
@@ -625,7 +623,7 @@ postRegistrationV2RegisterBankAccountLink _merchantShortId _opCity mbFleetOwnerI
                 companyName = fleetOwnerInfo.fleetName,
                 fleetType = Just fleetOwnerInfo.fleetType,
                 vatNumber = fleetOwnerInfo.vatNumber,
-                businessRegistrationNumber = fleetOwnerInfo.businessLicenseNumber
+                businessRegistrationNumber
               }
   let fleetRegisterBankAccountLinkHandle = SPBA.PersonRegisterBankAccountLinkHandle {fetchPersonStripeInfo}
   castFleetBankAccountLinkResp <$> SPBA.getPersonRegisterBankAccountLink fleetRegisterBankAccountLinkHandle (Just $ fromMaybe DIB.FleetDashboard mbInitiatedBy) mbReturnUrlHost person
